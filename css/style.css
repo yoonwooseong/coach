@@ -298,3 +298,4 @@ button{transition:scale .09s ease-out,filter .09s}button.dn{scale:.94;filter:bri
 .fict{font-size:13px;opacity:.85;word-break:keep-all}
 .lock svg,.halt [disabled] svg{width:15px;height:17px;vertical-align:-2px;margin-right:6px}#autob.lock{color:#cfe0e2}.halt [disabled]{opacity:.6}
 #cover .tx,.hi2{word-break:keep-all}
+#del{grid-column:1/-1}#del[hidden]{display:none}#cover.bye{justify-content:center;text-align:center}

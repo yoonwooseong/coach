@@ -299,3 +299,5 @@ button{transition:scale .09s ease-out,filter .09s}button.dn{scale:.94;filter:bri
 .lock svg,.halt [disabled] svg{width:15px;height:17px;vertical-align:-2px;margin-right:6px}#autob.lock{color:#cfe0e2}.halt [disabled]{opacity:.6}
 #cover .tx,.hi2{word-break:keep-all}
 #del{grid-column:1/-1}#del[hidden]{display:none}#cover.bye{justify-content:center;text-align:center}
+.plate.top1{background:linear-gradient(#fff6c4,#ffd23f 45%,#e8a20c);box-shadow:0 5px 0 #a86a00,0 0 18px #ffd23f99}
+.plate span{display:grid;justify-items:center;line-height:1.1}.plate small{font-size:12px;font-weight:700}.plate b.lg{font-size:clamp(16px,4.8vw,20px)}

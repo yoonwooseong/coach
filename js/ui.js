@@ -75,7 +75,7 @@
     requestAnimationFrame(() => { if (!e.matches('.blm')) for (const c of e.children) c.animate([{ opacity: 0, translate: back ? '0 -12px' : '0 16px' }, {}], { duration: 230, easing: 'ease-out' }); });
   }
   function cover(html, go) {
-    const e = $('cover'); e.hidden = false; e.classList.remove('mg', 'tkp', 'desk', 'blm', 'end', 'champ', 'fin', 'club', 'join', 'first'); e.style.background = ''; e.innerHTML = html; enter(e); e.scrollTop = 0; e.querySelector('.go')?.addEventListener('click', go); SCENE.rest(!Q.has('manual'));
+    const e = $('cover'); e.hidden = false; e.classList.remove('mg', 'tkp', 'desk', 'blm', 'end', 'champ', 'fin', 'club', 'join', 'first', 'bye'); e.style.background = ''; e.innerHTML = html; enter(e); e.scrollTop = 0; e.querySelector('.go')?.addEventListener('click', go); SCENE.rest(!Q.has('manual'));
     e.querySelectorAll('[data-go]').forEach(b => { b.onclick = { home: safeHome, hello, manage, scout, book, training, ranks, ending, visit }[b.dataset.go]; }); photos(e);
     apply(); for (const k of SWITCH) { const i = e.querySelector('#' + k); if (i) { i.checked = opt[k]; i.onchange = () => { opt[k] = i.checked; save(); apply(); }; } }
   }
@@ -85,7 +85,7 @@
   const P = PLAYERS, gcls = p => { const g = P.grade(p.pot), n = P.GRADE.indexOf(g); return `g-${g[0]}${n > 9 ? ' gold' : ''}${n > 10 ? ' shine' : ''}${n > 11 ? ' ss' : ''}`; }, badge = p => { const g = P.grade(p.pot); return `<em class="g ${gcls(p)}" aria-label="잠재력 ${g}">${g}</em>`; }, img = p => `<img alt="" data-p="${p.id}">`;
   const code = k => `<abbr class="ps">${D.posCode[k]}</abbr>`, pos = k => `${code(k)} ${D.posName[k]}`; // 포지션은 영어 약어와 우리말을 함께 보여 준다
   const sets = `<div class="set"><label><input type="checkbox" id="sfx">효과음</label><label><input type="checkbox" id="bgm">배경음</label><label><input type="checkbox" id="shake">화면 흔들림</label><label><input type="checkbox" id="tense">긴장 모드 (6초 안에 선택)</label></div>`;
-  const files = `<div class="sv2"><button id="svo">저장 파일 만들기</button><button id="svi">저장 파일 불러오기</button><input type="file" id="svf" accept=".json,application/json" hidden></div><p class="tip2" id="svt" aria-live="polite">${matchMedia('(display-mode:standalone)').matches || navigator.standalone ? '폰을 바꿀 때 저장 파일로 옮길 수 있습니다.' : '아이폰은 공유 단추의 “홈 화면에 추가”로 주소창 없이 넓게 할 수 있습니다. 홈 화면 앱은 처음부터 시작하므로, 먼저 저장 파일을 만들어 그 앱에서 불러오세요.'}</p>`;
+  const files = `<div class="sv2"><button id="svo">저장 파일 만들기</button><button id="svi">저장 파일 불러오기</button><input type="file" id="svf" accept=".json,application/json" hidden><button id="del">삭제하기</button></div><p class="tip2" id="svt" aria-live="polite">${matchMedia('(display-mode:standalone)').matches || navigator.standalone ? '폰을 바꿀 때 저장 파일로 옮길 수 있습니다.' : '아이폰은 공유 단추의 “홈 화면에 추가”로 주소창 없이 넓게 할 수 있습니다. 홈 화면 앱은 처음부터 시작하므로, 먼저 저장 파일을 만들어 그 앱에서 불러오세요.'}</p>`;
   const power = () => Math.round(SQUAD.power());
   // 처음 시작할 때 한 번 묻는다. 첫 화면에서 이름을 눌러 바꿀 수 있다
   // 유니폼 그림(등판). 고르는 동안 바로 바뀌어 보이게 3D 대신 간단한 그림을 쓴다
@@ -106,6 +106,10 @@
   function saves() {
     const say = t => { $('svt').textContent = t; }; let got = null;
     $('svo').onclick = async () => { const n = `오늘부터감독_${SQUAD.day()}일차.json`, f = new File([SQUAD.dump()], n, { type: 'application/json' }); try { if (navigator.canShare?.({ files: [f] }) && navigator.maxTouchPoints) await navigator.share({ files: [f] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); } say('저장 파일을 만들었습니다.'); } catch (x) { if (x.name !== 'AbortError') say('파일을 만들지 못했습니다. ' + x.message); } };
+    $('del').hidden = !SQUAD.coach(); $('del').onclick = () => {
+      const b = $('del'); if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '정말 삭제하기'; return say(`선수 ${SQUAD.all().length}명과 모든 기록이 사라지고 되돌릴 수 없습니다. 남기려면 먼저 저장 파일을 만드세요.`); }
+      if (!SQUAD.wipe()) return say('삭제하지 못했습니다. 게임을 닫았다가 다시 시도해 주세요.'); cover('<h1>삭제했습니다</h1><p class="tx">게임을 완전히 닫고 다시 접속하면 새로운 여섯 명을 만납니다.</p>'); $('cover').classList.add('bye');
+    };
     $('svi').onclick = () => { if (!got) return $('svf').click(); SQUAD.restore(got); location.reload(); };
     $('svf').onchange = async () => { const f = $('svf').files[0]; if (!f) return; const t = f.size < 3e6 ? await f.text() : '', s = SQUAD.read(t); $('svf').value = ''; if (!s) return say('이 게임의 저장 파일이 아닙니다. 지금 저장은 그대로입니다.'); got = t; $('svi').textContent = '이 저장으로 바꾸기'; $('svi').classList.add('sure'); say(`감독 ${s.coach || '이름 없음'} · ${s.week || 1}일차 · 선수 ${s.players.length}명. 바꾸면 지금 저장은 사라집니다.`); };
   }

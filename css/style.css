@@ -296,3 +296,5 @@ button{transition:scale .09s ease-out,filter .09s}button.dn{scale:.94;filter:bri
 @media (orientation:landscape) and (max-height:325px){#cover.join>blockquote+p{display:none}#cover.fin .big{font-size:30px}.mvp .f{height:66px}.mvp{grid-template-columns:66px 1fr}.mvp b{font-size:21px}.fin p{margin:0}#cover.fin{gap:6px 16px}#cover.fin .go2,#cover.mg>.go2{padding:11px}#cover.mg .gr{font-size:13px}}
 @media (orientation:landscape) and (max-height:325px){#cover.fin{align-content:start}#cover.fin h1{font-size:25px;line-height:1;margin:0}#cover.fin .big{font-size:25px}#cover.fin{gap:5px 16px}}
 .fict{font-size:13px;opacity:.85;word-break:keep-all}
+.lock svg,.halt [disabled] svg{width:15px;height:17px;vertical-align:-2px;margin-right:6px}#autob.lock{color:#cfe0e2}.halt [disabled]{opacity:.6}
+#cover .tx,.hi2{word-break:keep-all}

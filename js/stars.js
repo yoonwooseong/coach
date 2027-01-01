@@ -43,6 +43,11 @@
   const PLUS = 3, PAIRS = [['h1', 's13', '바뀐 짐 상자'], ['h2', 's14', '저한테 주세요'], ['h3', 's15', '퇴근 카드'], ['h4', 's16', '높이뛰기 동기'], ['h5', 's17', '엑셀과 브레이크'], ['h6', 's18', '첫 번째 공'], ['s1', 's19', '벽 하나 사이'], ['s3', 's20', '편의점의 밤'], ['s7', 's21', '당일 배송'], ['s8', 's22', '국 한 그릇'], ['s11', 's23', '10초의 손뼉'], ['s12', 's24', '끄고 켜는 사이'], ['s2', 's4', '커다란 우산'], ['s5', 's6', '막차 동기'], ['s9', 's10', '별을 적은 공책']];
   const bond = id => { const x = PAIRS.find(x => x[0] === id || x[1] === id); return x && { name: x[2], mate: x[0] === id ? x[1] : x[0] }; };
   // 높은 등급일수록 드물게 나타난다. B 아래로는 모두 같다
+  // 창단 때 만날 수도 있고, 못 만나면 나중에 스카우트에서 나타나는 여섯 명: [만나는 곳, 바라는 것, 설득 때 하는 말]
+  const MEET = { h1: ['pro', 'proof', '마지막 날에도 토스를 백 개 올렸어요. 제가 끝난 선수가 아니라는 걸 보여 주고 싶어요.'], h2: ['school', 'play', '손은 제일 크게 드는데, 코트에 서 본 적은 없어요.'], h3: ['work', 'calm', '퇴근하고 하는 배구예요. 다치지 않고 오래 하고 싶어요.'], h4: ['school', 'grow', '뛰는 건 자신 있어요. 배구는 처음부터 배워야 해요.'], h5: ['work', 'proof', '다들 살살 때리래요. 제 방식이 맞다는 걸 보여 줄래요.'], h6: ['school', 'team', '늘 어른들 틈에서 공만 주웠어요. 같이 뛸 친구가 있으면 좋겠어요.'] };
+  const OLD = G.DATA.home.players.map(p => ({ ...p, star: FIRST[p.id][0], story: FIRST[p.id][1], place: MEET[p.id][0], want: MEET[p.id][1], ask: MEET[p.id][2] }));
+  // 문 닫기 직전의 체육관에 남아 있던 까닭. 첫 화면에서 한마디씩 한다
+  const STAY = { school: ['학교에 배구부가 없어졌어요. 여기가 마지막이에요.', '집에 가도 할 게 없어요. 공이나 더 칠래요.', '한 번도 이긴 적은 없지만, 그만둔 적도 없어요.', '불 켜져 있길래 들어왔어요. 저도 껴도 돼요?'], work: ['퇴근하면 발이 저절로 이리로 와요.', '회사 팀이 없어졌어요. 저는 안 없어졌고요.', '문 닫는 날까지는 나올 거예요.', '낮에는 일하고, 밤에는 선수예요.'], pro: ['방출됐어도 배구는 안 끝났어요.', '이름이 안 불린 날부터 여기서 연습했어요.', '다친 무릎, 이제 괜찮아요. 정말이에요.', '다시 시작하기에 여기가 딱 좋아요.'] };
   const pick = (R, pool) => { const w = pool.map(p => Math.min(8, Math.max(1, (100 - p.pot) / 4)) ** 1.3 * (p.pot >= 85 ? .3 : p.pot >= 75 ? .5 : 1)); let t = R() * w.reduce((a, b) => a + b, 0), i = 0; while (i < pool.length - 1 && (t -= w[i]) > 0) i++; return pool[i]; };
-  G.STARS = { SOON: 's25', ALL, FIRST, PLUS, PAIRS, bond, pick, get: id => ALL.find(p => p.id === id) };
+  G.STARS = { RARE: 's25', ALL, FIRST, PLUS, PAIRS, bond, pick, OLD, STAY, get: id => ALL.find(p => p.id === id) || OLD.find(p => p.id === id) };
 })(globalThis);

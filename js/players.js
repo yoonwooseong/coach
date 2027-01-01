@@ -30,7 +30,7 @@
     if (pos !== 'L') v = v.map((x, i) => x + [0, -2.5, -1, 1.5, 2][i] * tall);
     const d = (total - v.reduce((x, y) => x + y)) / 5; v = v.map(x => Math.round(Math.max(12, x + d))); const rest = total - v.reduce((x, y) => x + y); v[pos === 'L' ? 1 : pos === 'S' ? 2 : 3] += rest;
     // 이야기 선수의 이름은 비워 둔다
-    let name; do name = any(R, SUR) + any(R, GIVEN); while (taken.some(p => p.name === name) || G.STARS?.ALL.some(p => p.name === name) || G.RIVALS?.names.has(name)); let no; do no = 1 + Math.floor(R() * (taken.length < 15 ? 20 : taken.length < 80 ? 99 : 999)); while (taken.some(p => p.no === no));
+    let name; do name = any(R, SUR) + any(R, GIVEN); while (taken.some(p => p.name === name) || G.STARS?.ALL.some(p => p.name === name) || G.DATA.home.players.some(p => p.name === name) || G.RIVALS?.names.has(name)); let no; do no = 1 + Math.floor(R() * (taken.length < 15 ? 20 : taken.length < 80 ? 99 : 999)); while (taken.some(p => p.no === no));
     const p = { id: opt.id || 'r' + Math.floor(R() * 1e9).toString(36), name, pos, no, from: any(R, FROM[from].text) }; KEYS.forEach((k, i) => { p[k] = v[i]; });
     const pot = rollPot(R, from); if (FROM[from].add > 6) for (const k of KEYS) p[k] = Math.min(p[k], limit({ pot }) + (from === 'free' ? 9 : 0)); // 제 한계는 넘지 못한다. 프로에서 뛰던 선수만 한계를 조금 넘어선 채로 온다
     return Object.assign(p, { pot, h, look: G.LOOKS.make(R, taken.map(q => q.look)), line: any(R, LINE) });

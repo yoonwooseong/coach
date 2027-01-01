@@ -34,5 +34,7 @@
   const crowd = (s, fan) => { const l = league(s), b = s.final ? .9 : l.base, fill = b + (.92 - b) * fan * (s.final ? 1 : .75); return { fill, fan, loud: fill * l.loud, n: Math.round(fill * l.cap + (s.g * 37 + s.no * 11) % 9) }; };
   const END = { 2: ['준우승', '마지막 한 걸음이 모자랐다. 그래도 관중은 자리를 뜨지 않고 끝까지 이름을 불러 주었다.'], 3: ['아쉬운 시즌', '결승 문턱에서 멈췄다. 이제 상대 팀들이 우리 경기를 녹화해 간다.'], 5: ['첫걸음', '순위표 아래쪽이지만 떠난 사람은 없다. 내일도 체육관 불은 켜진다.'] };
   const ending = s => s.over === 1 ? [`${league(s).name} 우승`, league(s).win] : END[s.over >= 5 ? 5 : s.over === 4 ? 3 : s.over];
-  G.SEASON = { LEAGUES, LAST, league, next, hard, fresh, foe, table, rank, play, fans, crowd, ending };
+  // 감독 직함: 리그를 따라 오르고, 프로 리그에서 우승하면 챔피언
+  const title = (lv, champ) => `${champ ? '챔피언' : ['동네', '실업', '도전자', '프로'][lv]} 감독`;
+  G.SEASON = { title, LEAGUES, LAST, league, next, hard, fresh, foe, table, rank, play, fans, crowd, ending };
 })(globalThis);

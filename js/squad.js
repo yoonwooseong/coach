@@ -60,7 +60,7 @@
     bench: Object.fromEntries(SLOT.map(k => [k, bench().sort((a, b) => P.rate(b, k) - P.rate(a, k)).map(p => G.SKILLS.give(P.play(p, k)))])) });
   function add(p) { if (S.players.length >= MAX) return false; S.players.push(p); G.SKILLS.deal(S.players); save(); return true; }
   // 오늘의 상대. 세기는 훈련 뒤의 우리 팀을 보고 정한다
-  const season = () => S.season;
+  const season = () => S.season, title = () => G.SEASON.title(S.season.lv, cups()[3] > 0);
   const rival = () => G.CLUB.away(G.RIVALS.make(G.SEASON.foe(S.season), { day: S.week || 1, lap: G.SEASON.hard(S.season), us: raw(), skills: starters().filter(([, p]) => G.SKILLS.of(p).open).length - 1, slump: S.slump, final: !!S.season.final })); // 스킬이 처음부터 열린 한 명은 뺀다. 인연으로 오른 몫은 상대가 따라오지 않는다
   const crowd = () => G.SEASON.crowd(S.season, S.fan || 0), nextSeason = () => { if (S.season.over) { S.season = G.SEASON.next(S.season); save(); } };
   // news: 옛 저장에서 넘어와 리그를 아직 소개하지 않았는지. cups: 리그마다 우승한 횟수
@@ -146,7 +146,7 @@
   // 대기실에 놓일 어제의 신문이나 쪽지
   function paper() {
     const l = S.last; if (!l?.foe) return null; const R = G.ENGINE.rng(S.seed + S.week * 32416190071 % 2147483647), six = starters().map(x => x[1]), from = six[Math.floor(R() * 6)], star = l.star && known(l.star);
-    return { ...G.PAPER.make(R, { ...l, streak: S.streak || 0, star: star?.name, crowd: S.seen?.[1] || 0, team: G.DATA.home.name, coach: S.coach || '', from: from.name }), p: l.win ? star || from : from, day: S.week - 1 };
+    return { ...G.PAPER.make(R, { ...l, streak: S.streak || 0, star: star?.name, crowd: S.seen?.[1] || 0, team: G.DATA.home.name, coach: S.coach || '', title: title(), from: from.name }), p: l.win ? star || from : from, day: S.week - 1 };
   }
   // 돌려주는 값은 [{ p, up: { 능력치: 오른 값 }, first: 어제 경기에 뛰었는지 }]. 오늘 이미 했으면 null
   function train(kind, info = S.last || {}) {
@@ -182,7 +182,7 @@
   function nextDay(info = {}) { const out = train(info.kind, info) || []; finish(info); return out; }
   load(); if (S.season.over && !S.past?.[S.season.lv]) { keepPast(0); save(); } if (S.pend) { const p = S.pend; delete S.pend; finish(p); } // 경기 뒤에 훈련을 묻던 옛 저장
   // 감독 이름. 꺾쇠 같은 기호는 빼고 8자까지. 시드로 시험할 때는 묻지 않는다
-  const coach = () => S.coach || (test ? '신입' : ''), setCoach = n => { n = String(n).replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8); if (!n) return false; S.coach = n; save(); return true; };
+  const coach = () => S.coach || (test ? '시험' : ''), setCoach = n => { n = String(n).replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8); if (!n) return false; S.coach = n; save(); return true; };
   // 지난 리그 결과: 리그마다 하나. 우승한 기록은 그 뒤에 우승하지 못해도 지우지 않는다
   function keepPast(diff) {
     const t = S.season, old = S.past?.[t.lv]; if (old?.over === 1 && t.over !== 1) return; const top = Object.entries(t.pts).sort((a, b) => b[1] - a[1]).map(([id, n]) => [known(id)?.name, n]).find(x => x[0]) || null;
@@ -197,5 +197,5 @@
   const restore = text => { const s = read(text); if (!s) return false; S = s; save(); return true; };
   // 팀 이름과 유니폼
   const setClub = c => { S.club = G.CLUB.set(c); save(); };
-  G.SQUAD = { wipe, forecast, paper, past, setClub, dump, read, restore, total: (l = S.lineup) => total(l), visit, reply, linked, rival, season, crowd, nextSeason, news, told, cups, seen: () => S.seen || [0, 0], coach, setCoach, SLOT, MAX, load, save, get, slotOf, starters, bench, swap, power, best, team, add, PLACE, MORE, opened, found: () => S.found || [], scout, mend, gem, candidate, peek, sign, talk, say, release, nextDay, TRAIN, finish, trained: () => S.trained || null, book, count, known, form, body, tiring, buds, gemOf, advise, train, day: () => S.week || 1, canAuto: () => S.season.lv > 0 || cups()[0] > 0, reset: lot => { S = fresh(Math.floor(Math.random() * 2 ** 31), lot); G.CLUB.set(S.club); G.SKILLS.deal(S.players); save(); }, all: () => S.players };
+  G.SQUAD = { title, wipe, forecast, paper, past, setClub, dump, read, restore, total: (l = S.lineup) => total(l), visit, reply, linked, rival, season, crowd, nextSeason, news, told, cups, seen: () => S.seen || [0, 0], coach, setCoach, SLOT, MAX, load, save, get, slotOf, starters, bench, swap, power, best, team, add, PLACE, MORE, opened, found: () => S.found || [], scout, mend, gem, candidate, peek, sign, talk, say, release, nextDay, TRAIN, finish, trained: () => S.trained || null, book, count, known, form, body, tiring, buds, gemOf, advise, train, day: () => S.week || 1, canAuto: () => S.season.lv > 0 || cups()[0] > 0, reset: lot => { S = fresh(Math.floor(Math.random() * 2 ** 31), lot); G.CLUB.set(S.club); G.SKILLS.deal(S.players); save(); }, all: () => S.players };
 })(globalThis);

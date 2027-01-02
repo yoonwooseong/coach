@@ -109,7 +109,7 @@
     for (const k in c.list) c.list[k] = c.list[k].filter(q => q !== p); c.sign--; const { seen, hunch, no1, kept, hard, want, ask, place, ...q } = p; if (S.players.some(x => x.no === q.no)) { q.no = 1; while (S.players.some(x => x.no === q.no)) q.no++; }
     if (q.star) S.found = [...new Set([...(S.found || []), q.id])]; S.players.push(q); G.SKILLS.deal(S.players); S.season.sign++; save(); return q;
   }
-  // ---------- 도감 ---------- 창단 멤버 6명과 이야기 선수 33명(정해진 39명), 그리고 직접 발굴한 선수(내보내도 남는다)
+  // ---------- 도감 ---------- 창단 멤버 6명과 이야기 선수 34명(정해진 40명), 그리고 직접 발굴한 선수(내보내도 남는다)
   const first = id => G.DATA.home.players.find(p => p.id === id);
   // 창단 선수를 뽑아 시작했으면 못 만난 창단 멤버도 이야기 선수처럼 모은다
   const book = () => ({ first: S.lot ? [] : G.DATA.home.players.map(p => get(p.id) || p), stars: [...(S.lot ? G.STARS.OLD : []), ...G.STARS.ALL].map(p => ({ p: get(p.id) || p, own: (S.found || []).includes(p.id) })), more: [...S.players.filter(p => !p.star && !first(p.id)), ...(S.album || [])] });

@@ -196,7 +196,7 @@ async function makeActor(data, i, team, player) {
 function dropActor(a) {
   scene.remove(a.root, a.blob); a.root.traverse(n => { if (!n.isMesh) return; n.skeleton?.dispose(); for (const m of [].concat(n.material)) m.dispose(); });
   const wear = a.wear; for (const k in shared) if (k.endsWith('pic' + wear)) { shared[k].dispose(); delete shared[k]; }
-  if (a.own && !actors.some(b => b.own === a.own)) for (const k in shared) if (k.endsWith(a.own)) { shared[k].dispose(); delete shared[k]; }
+  if (a.own && ![...actors, ...spare].some(b => b.own === a.own)) for (const k in shared) if (k.endsWith(a.own)) { shared[k].dispose(); delete shared[k]; }
 }
 const place = (a, x, z, yaw = a.team ? Math.PI : 0) => { a.root.position.x = x; a.root.position.z = z; a.root.rotation.y = yaw; };
 // 공을 쳐다본다(몸 기준 각도로 목을 돌린다)
@@ -206,4 +206,5 @@ function watch(a) {
   a.bones.neck.quaternion.setFromEuler(new THREE.Euler(clamp(-Math.atan2(dy, Math.hypot(dx, dz) + .3), -.65, .3) - .2, y * .7, 0, 'YXZ'));
 }
 const at = (a, ...names) => { const p = V(0, 0, 0); for (const n of names) p.add(a.bones[n].getWorldPosition(tmp)); return p.divideScalar(names.length); };
-export { wearOf, detailOf, sigOf, NAMES, actors, pose, ground, makeActor, dropActor, place, watch, at };
+const spare = []; // 지금 쉬고 있는 미들(팀마다 한 명). 모델은 만들어 두고 보이지만 않게 한다
+export { spare, wearOf, detailOf, sigOf, NAMES, actors, pose, ground, makeActor, dropActor, place, watch, at };

@@ -19,11 +19,12 @@
   const GIVEN = '가온 나래 다솜 라온 마루 보담 아라 여울 이슬 해솔 한별 시내 은별 초롱 푸름 하늬 도담 로운 미르 소담 윤슬 해나 나루 다온 두나 바름 보미 비채 나린 새벽 소울 아름 예솔 이든 지음 찬솔 태린 하람 해든 휘린'.split(' ');
   const LINE = ['한 번만 더!', '나도 할 수 있어', '여기 있어요!', '지켜봐 주세요', '안 물러서', '이 공은 내 거야', '증명할게요', '끝까지 간다', '기다린 순간이야', '겁 안 나요', '다시 시작이다', '맡겨 주세요', '높이 간다!', '숨지 않을래'];
   const any = (R, a) => a[Math.floor(R() * a.length)];
-  const same = (a, b) => a === b || (/^OH/.test(a) && /^OH/.test(b)); // 아웃사이드 둘은 같은 자리로 본다
+  const kind = pos => pos === 'MB2' ? 'MB' : pos; // 두 번째 미들(MB2)은 편성의 자리 이름일 뿐, 선수의 포지션은 미들이다
+  const same = (a, b) => kind(a) === kind(b) || (/^OH/.test(a) && /^OH/.test(b)); // 아웃사이드 둘은 같은 자리로 본다
 
   // taken: 이미 있는 선수들(이름·번호·생김새가 겹치지 않게). opt: { pos, from, id, h }
   function make(R, taken = [], opt = {}) {
-    const pos = opt.pos || any(R, ['S', 'OH', 'OH2', 'MB', 'OP', 'L']), from = opt.from || any(R, ['school', 'school', 'work', 'pro']), h = opt.h || G.LOOKS.height(R, pos), [lo, hi] = G.LOOKS.HEIGHT[pos], tall = (h - (lo + hi) / 2) / ((hi - lo) / 2);
+    const pos = kind(opt.pos) || any(R, ['S', 'OH', 'OH2', 'MB', 'OP', 'L']), from = opt.from || any(R, ['school', 'school', 'work', 'pro']), h = opt.h || G.LOOKS.height(R, pos), [lo, hi] = G.LOOKS.HEIGHT[pos], tall = (h - (lo + hi) / 2) / ((hi - lo) / 2);
     const b = BASE[pos], total = b.reduce((x, y) => x + y) + FROM[from].add * (pos === 'L' ? .5 : 1) + Math.round((R() - .5) * 6);
     let v = b.map(x => x + (R() - .5) * 12);
     // 크면 블로킹·공격이 오르고 리시브·토스가 내린다. 합은 그대로. 리베로는 키의 영향이 없다
@@ -37,8 +38,8 @@
   }
   // 그 자리에 세웠을 때의 모습. 낯선 자리면 능력치가 12% 내려간다
   const OFF = .88;
-  const play = (p, pos) => { const q = { ...p, pos, main: p.main || p.pos }; if (!same(q.main, pos)) for (const k of KEYS) q[k] = Math.round(p[k] * OFF); return q; };
-  const rate = (p, pos = p.pos) => { const q = play(p, pos); return Object.entries(NEED[pos]).reduce((s, [k, w]) => s + q[k] * w, 0); };
+  const play = (p, pos) => { pos = kind(pos); const q = { ...p, pos, main: p.main || p.pos }; if (!same(q.main, pos)) for (const k of KEYS) q[k] = Math.round(p[k] * OFF); return q; };
+  const rate = (p, pos = p.pos) => { const q = play(p, pos); return Object.entries(NEED[kind(pos)]).reduce((s, [k, w]) => s + q[k] * w, 0); };
   // ---------- 성장 ----------
   // 한 경기에 오르는 능력치 합. 등급이 하나 오를 때마다 22% 빨라진다(SS는 E의 약 11배)
   const speed = p => .5 * 1.22 ** ((p.pot - 37) / 5);
@@ -63,5 +64,5 @@
     }
     return up;
   }
-  G.PLAYERS = { bud, bloom, KEYS, STAT, GRADE, ODDS, odds, NEED, FROM, grade, rollPot, make, play, rate, same, speed, limit, pace, grow };
+  G.PLAYERS = { kind, bud, bloom, KEYS, STAT, GRADE, ODDS, odds, NEED, FROM, grade, rollPot, make, play, rate, same, speed, limit, pace, grow };
 })(globalThis);

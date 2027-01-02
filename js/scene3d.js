@@ -2,7 +2,7 @@
 // 시간: clock은 경기 시계, gate는 시계가 넘지 못하는 선. 이벤트마다 동작과 공 경로를 미래 시각으로 예약하고 until(t)로 기다린다.
 // 레인은 양 팀 모두 화면 기준이다: 왼쪽 = +x
 import { prize, setPrize, snow, judge, setCrowd, setHall, setBoards, V, $, calm, lerp, clamp, ease, R, scene, cam, sun, ball, trail, ring, ring2, bits } from './gym3d.js';
-import { wearOf, detailOf, sigOf, actors, pose, ground, makeActor, dropActor, place, watch, at, NAMES } from './body3d.js';
+import { wearOf, detailOf, sigOf, actors, spare, pose, ground, makeActor, dropActor, place, watch, at, NAMES } from './body3d.js';
 
 const Q = new URLSearchParams(location.search), G = 9.8, NET = 2.24, HIT = 1.72;
 const PACE = 1.35, SLOW = .45, THINK = .03; // 평소, 결정적 순간, 선택을 기다릴 때의 배속
@@ -279,8 +279,13 @@ const play = {
     if (star.team === e.side) phase = { k: 'face', a: star, from: Math.max(clock + .15, star.busy || 0) + .2 }; else phase = { k: 'game' };
     await until(Math.max(clock + 1.3, (star.team === e.side ? star.busy || 0 : 0) + 1.25)); if (e.next) ready(e.serve, e.next);
   },
+  // 미들 교대: 쉬던 미들과 자리를 바꾼다. 모델이 이미 있어 기다리지 않는다
+  async mid(e) {
+    for (const g of e.go) { const i = actors.findIndex(a => a.p === g.out), j = spare.findIndex(a => a.p === g.in), t = teams[g.side]; if (i < 0 || j < 0) continue; const a = spare[j], b = actors[i]; actors[i] = a; spare[j] = b; [a.i, b.i] = [b.i, a.i]; hide(b); a.root.visible = true; teams[g.side] = { ...t, players: t.players.map(p => p === g.out ? g.in : p), mid: g.out }; }
+    readyFor = null; ready(e.serve, e.next); const us = e.go.find(g => !g.side); if (us) pop('미들 교대', `${us.out.name} → ${us.in.name}`, '#bfe9ff');
+  },
   // 선수 교체: 새 선수를 세우고 얼굴을 보여 준다
-  async sub(e) { phase = { k: 'game' }; pop('선수 교체!', `${e.out.name} → ${e.in.name}`, '#ffd23f'); await dress({ ...teams[0], players: e.players }, teams[1]); ready(e.serve, e.next); await cutin(who(e.in), e.in.line); },
+  async sub(e) { phase = { k: 'game' }; pop('선수 교체!', `${e.out.name} → ${e.in.name}`, '#ffd23f'); await dress({ ...teams[0], players: e.players, mid: e.mid }, teams[1]); ready(e.serve, e.next); await cutin(who(e.in), e.in.line); },
   // 고유 스킬: 시간이 멈춘 채 이름과 얼굴이 금색 띠로 지나간다
   // 종류마다 띠와 공 꼬리 색이 다르다. 공 꼬리는 그 랠리가 끝날 때까지 이어진다
   async skill(e) { const [c1, c2, c3] = GLOW[e.type]; tint(c3); SND.play('skill'); pop(e.name, `${e.who.name} · ${SKILLS.TYPE[e.type].kind} 스킬`, c3); $('pop').classList.add('sup', 'skl2'); replay($('lines'), 'on'); await wait(.35); await cutin(who(e.who), e.who.line, `linear-gradient(100deg,${c1},${c2} 55%,${c3})`); },
@@ -288,18 +293,19 @@ const play = {
   async end() { phase = { k: 'game' }; await until(clock + .4); }
 };
 
-// 시상식: 우리 여섯 명이 나란히 서고, 가장 많이 득점한 선수가 우승컵을 든다. 화면을 누르면 넘어간다
+// 시상식: 우리 일곱 명이 나란히 서고, 가장 많이 득점한 선수가 우승컵을 든다. 화면을 누르면 넘어간다
 async function podium(title, lv, name) {
+  const rest = spare.filter(a => a.team === 0); actors.push(...rest); for (const a of rest) a.root.visible = true; // 쉬던 미들도 함께 선다
   const us = actors.filter(a => a.team === 0), star = us.find(a => a.p.name === name) || us[0], line = us.filter(a => a !== star); line.splice(3, 0, star); segs = []; hits = []; holder = null; cur = {}; dead = null; last = floor = null;
-  line.forEach((a, i) => { a.plan = []; a.busy = 0; a.was = null; a.fresh = true; a.from = { x: 0, z: 0, yaw: Math.PI }; a.since = -9; a.ox = a.oz = a.h0 = 0; const x = (3 - i) * .82 - .41, up = a === star; a.cur = { f: () => ({ x, z: -5.6 - (up ? .55 : Math.abs(x) * -.12), yaw: Math.PI, keys: [[0, up ? 'block' : 'joy'], [99, up ? 'block' : 'joy']], u: 0, h: up ? 0 : Math.max(0, Math.sin(real * 7 + i * 1.3)) * .13 }) }; });
+  line.forEach((a, i) => { a.plan = []; a.busy = 0; a.was = null; a.fresh = true; a.from = { x: 0, z: 0, yaw: Math.PI }; a.since = -9; a.ox = a.oz = a.h0 = 0; const x = ((line.length - 1) / 2 - i) * .64, up = a === star; a.cur = { f: () => ({ x, z: -5.6 - (up ? .55 : Math.abs(x) * -.12), yaw: Math.PI, keys: [[0, up ? 'block' : 'joy'], [99, up ? 'block' : 'joy']], u: 0, h: up ? 0 : Math.max(0, Math.sin(real * 7 + i * 1.3)) * .13 }) }; });
   phase = { k: 'cup', a: star, at: real }; ball.visible = false; setPrize(lv); SND.play('win'); SND.cheer(); pop(title, `${star.p.name}, 우승컵을 들다`, '#ffd23f'); $('pop').classList.add('sup', 'skl2');
-  const st = $('stage'); let tap; await Promise.race([wait(5), new Promise(r => { tap = r; st.addEventListener('pointerdown', tap); })]); st.removeEventListener('pointerdown', tap); setPrize(-1); ball.visible = true; phase = { k: 'game' };
+  const st = $('stage'); let tap; await Promise.race([wait(5), new Promise(r => { tap = r; st.addEventListener('pointerdown', tap); })]); st.removeEventListener('pointerdown', tap); setPrize(-1); ball.visible = true; phase = { k: 'game' }; for (const a of rest) { actors.splice(actors.indexOf(a), 1); hide(a); }
 }
 // ---------- 카메라 ----------
 const SND = globalThis.SOUND || { play() {}, cheer() {}, aww() {} }, LEAD = .05;
 const look = V(0, 1, 0), pos = V(0, 5, -14); let shot = '', shakeT = 0, shakeAmp = 0, trauma = 0, stop = 0, tick = 0;
 const VIEWS = {
-  // 시상식: 여섯 명을 정면에서 조금씩 다가가며 본다
+  // 시상식: 일곱 명을 정면에서 조금씩 다가가며 본다
   cup: p => { const k = Math.min(1, (real - p.at) / 4); return [V(Math.sin(k * 1.2 - .5) * .9, 1.55, -11.1 + k * .7), V(0, 1.42, -5.6), 47]; },
   game: () => { const z = clamp(ball.position.z, -8, 6); return [V(-5.2, 6.8, -14.5), V(.3 + ball.position.x * .15, .9, -.4 + z * .16), 42]; },
   serve: p => p.s ? VIEWS.game() : [V(-5.2, 7.8, -17), V(.3, .9, -4.5), 48],
@@ -411,25 +417,26 @@ const faces = {}, face = (p, team = 0) => faces[photoKey(p, team)] ??= queue(asy
 });
 // 매치 포인트처럼 숨을 고르는 순간
 async function beat(title, sub, color, cheer) { SND.play('skill'); if (cheer) SND.cheer(); pop(title, sub, color); $('pop').classList.add('sup'); await wait(1.1); }
-// 경기에 나설 12명을 세운다. 이미 있는 선수는 다시 쓴다
+const hide = a => { a.root.visible = a.blob.visible = false; };
+// 경기에 나설 12명을 세우고, 번갈아 뛸 미들 두 명은 만들어만 둔다. 이미 있는 선수는 다시 쓴다
 const dress = (home, away, tell = () => {}) => queue(async () => {
-  const pool = actors.slice(), next = []; let n = 0;
-  for (const [s, t] of [home, away].entries()) for (const p of t.players) {
+  const pool = [...actors, ...spare], next = [], off = [], all = [home, away].reduce((n, t) => n + t.players.length + !!t.mid, 0); let n = 0;
+  for (const [s, t] of [home, away].entries()) for (const p of t.mid ? [...t.players, t.mid] : t.players) {
     const k = pool.findIndex(a => a.team === s && a.p.id === p.id && a.wear === wearOf(p, s)); let a = k >= 0 ? pool.splice(k, 1)[0] : null;
-    if (!a) { a = await makeActor(data, next.length, s, p); await new Promise(r => setTimeout(r)); } a.next = p; next.push(a); tell(`${p.name} 입장`, .4 + ++n / 12 * .6, s ? null : { no: p.no, url: photos[photoKey(p)] });
+    if (!a) { a = await makeActor(data, n, s, p); await new Promise(r => setTimeout(r)); } a.next = p; (p === t.mid ? off : next).push(a); tell(`${p.name} 입장`, .4 + ++n / all * .6, s ? null : { no: p.no, url: photos[photoKey(p)] });
   }
-  actors.splice(0, actors.length, ...next); actors.forEach((a, i) => { a.i = i; a.p = a.next; }); pool.forEach(dropActor); teams = [home, away]; home1();
+  actors.splice(0, actors.length, ...next); spare.splice(0, spare.length, ...off); [...actors, ...spare].forEach((a, i) => { a.i = i; a.p = a.next; }); spare.forEach(hide); pool.forEach(dropActor); teams = [home, away]; home1();
 });
 export async function boot(home, away, tell) {
   const res = await fetch(globalThis.MODEL); if (!res.ok) throw new Error('모델 ' + res.status);
   const rd = res.body.getReader(), parts = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; tell('유니폼 챙기는 중', Math.min(.4, got / 2.7e6 * .4)); }
   data = await new Blob(parts).arrayBuffer(); size(); new ResizeObserver(size).observe($('stage')); await dress(home, away, tell);
-  for (const a of actors) if (!a.team && !photos[photoKey(a.p)] && !(a.p.main && a.p.pos !== a.p.main)) keep(a.p, portrait(a));
+  for (const a of [...actors, ...spare]) if (!a.team && !photos[photoKey(a.p)] && !(a.p.main && a.p.pos !== a.p.main)) { const on = actors.includes(a); if (!on) actors.push(a); keep(a.p, portrait(a)); if (!on) { actors.pop(); hide(a); } }
   globalThis.SCENE = { podium, face, beat, crowd: setCrowd, hall: setHall, boards: setBoards, info: () => ({ tri: R.info.render.triangles, calls: R.info.render.calls }), init: home1, dress, photo, cached: p => photos[photoKey(p)], wait, play: e => play[e.t](e), ready, setShake: v => { shakeOn = v; }, setRate: v => { rate = v; }, rest: on => { resting = on; }, pause: on => { paused = on; }, think: on => { thinking = on; $('vig').classList.toggle('on', on); } };
   home1(); speedLines();
   // 효과를 모두 켜고 한 번 그려 둔다. 첫 타격 때 준비하느라 멈칫하지 않게 한다
   R.compile(scene, cam); for (const m of [ring, ring2, ...trail, ...bits]) m.visible = true; R.render(scene, cam); render(0, 0);
   // 테스트용 ?manual: 시간을 밖에서 보낸다(tools/match3d.py)
-  globalThis.S3 = { portrait, R, makeActor: async (i, t, p) => actors.push(await makeActor(data, i, t, p)), actors, ball, advance, render, cam, canvas: R.domElement, clock: () => clock, cur: () => cur, segs: () => segs, phase: () => phase };
+  globalThis.S3 = { portrait, R, makeActor: async (i, t, p) => actors.push(await makeActor(data, i, t, p)), actors, spare, ball, advance, render, cam, canvas: R.domElement, clock: () => clock, cur: () => cur, segs: () => segs, phase: () => phase };
   if (!Q.has('manual')) requestAnimationFrame(loop);
 }

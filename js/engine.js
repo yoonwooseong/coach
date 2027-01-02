@@ -15,6 +15,7 @@
     recycle: { name: '리바운드', err: .03, blk: 0 }
   };
   const KEY = { S: ['st', '토스'], OH: ['sp', '공격'], OH2: ['rc', '리시브'], MB: ['bl', '블로킹'], OP: ['sp', '공격'], L: ['rc', '리시브'] };
+  const SHIFT = 3; // 미들이 교대하는 간격(점)
   const ORDER = ['OH', 'S', 'OH2', 'MB', 'OP'];
 
   function rng(seed) {
@@ -24,9 +25,9 @@
   }
 
   function* match(home, away, opt) {
-    const R = rng(opt.seed), to = opt.to || 6, T = [{ ...home, players: home.players.slice() }, away];
+    const R = rng(opt.seed), to = opt.to || 6, T = [{ ...home, players: home.players.slice() }, { ...away }]; // mid: 쉬고 있는 미들(없으면 교대하지 않는다)
     const Y = away.style || {}; // 상대 팀의 버릇(rivals.js)
-    const M = { score: [0, 0], serve: R() < .5 ? 0 : 1, mom: 0, eye: 3, turn: [0, 0], hist: { left: 0, mid: 0, right: 0, back: 0 }, miss: {}, mod: {}, asked: [], dump: 0, zero: 0, used: {} };
+    const M = { score: [0, 0], serve: R() < .5 ? 0 : 1, mom: 0, eye: 3, turn: [0, 0], hist: { left: 0, mid: 0, right: 0, back: 0 }, miss: {}, mod: {}, asked: [], rally: 0, dump: 0, zero: 0, used: {} };
     let focus = false; // 감독의 눈을 쓴 직후의 공격·수비는 집중 보너스를 받는다
     const by = (s, pos) => T[s].players.find(p => p.pos === pos);
     // 기세: 연속 득점한 팀의 능력치를 조금 올린다
@@ -52,13 +53,16 @@
     const grade = q => q > .62 ? 'A' : q > .34 ? 'B' : 'C';
 
     yield { t: 'start', to, habit: away.habit, form: home.form || 0, score: M.score.slice(), serve: M.serve, next: by(M.serve, ORDER[0]) };
-    while (!((M.score[0] >= to || M.score[1] >= to) && Math.abs(M.score[0] - M.score[1]) >= 2)) {
+    const done = () => (M.score[0] >= to || M.score[1] >= to) && Math.abs(M.score[0] - M.score[1]) >= 2;
+    while (!done()) {
       const win = yield* rally(M.serve);
       M.score[win.side]++;
       M.mom = win.side === 0 ? Math.min(4, Math.max(0, M.mom) + 1) : Math.max(-4, Math.min(0, M.mom) - 1);
       if (win.side !== M.serve) { M.serve = win.side; M.turn[win.side]++; }
       yield { t: 'point', side: win.side, why: win.why, who: win.who, score: M.score.slice(), mom: M.mom, serve: M.serve, next: by(M.serve, ORDER[M.turn[M.serve] % 5]) };
       if (win.side === 1) yield* shaken(win.blame);
+      // 미들은 둘이 번갈아 뛴다. 세 점이 날 때마다 양 팀이 함께 교대한다
+      if (++M.rally % SHIFT === 0 && !done()) { const go = [0, 1].filter(s => T[s].mid).map(s => { const t = T[s], out = by(s, 'MB'), q = t.mid; t.players = t.players.map(p => p === out ? q : p); t.mid = out; return { side: s, in: q, out }; }); if (go.length) yield { t: 'mid', go, serve: M.serve, next: by(M.serve, ORDER[M.turn[M.serve] % 5]) }; }
     }
     const w = M.score[0] > M.score[1] ? 0 : 1;
     yield { t: 'end', side: w, score: M.score.slice() };
@@ -74,7 +78,7 @@
         options: [{ id: 'trust', who: p, name: '믿고 맡긴다', sub: '살아나면 더 강해진다' }, ...bench.map(q => ({ id: q.id, who: q, name: `${q.name} 투입`, sub: `${k[1]} ${q[k[0]]} (지금 ${p[k[0]]})` }))] });
       if (a === 'trust') { M.mod[p.id] = back ? 8 : -8; yield { t: 'trust', who: p, ok: back }; return; }
       const q = bench.find(x => x.id === a); M.asked.push(q.id); M.mod[q.id] = 4; // 막 들어온 선수는 힘이 넘친다
-      T[0].players = T[0].players.map(x => x === p ? q : x); yield { t: 'sub', out: p, in: q, players: T[0].players, serve: M.serve, next: by(M.serve, ORDER[M.turn[M.serve] % 5]) };
+      T[0].players = T[0].players.map(x => x === p ? q : x); yield { t: 'sub', out: p, in: q, players: T[0].players, mid: T[0].mid, serve: M.serve, next: by(M.serve, ORDER[M.turn[M.serve] % 5]) };
     }
 
     function* rally(s) {

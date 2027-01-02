@@ -3,8 +3,8 @@
   const p = (id, name, pos, no, from, st, pot, h, look, line) =>
     ({ id, name, pos, no, from, sv: st[0], rc: st[1], st: st[2], sp: st[3], bl: st[4], pot, h, look, line });
   G.DATA = {
-    posCode: { S: 'S', OH: 'OH', OH2: 'OH', MB: 'MB', OP: 'OP', L: 'L' },
-    posName: { S: '세터', OH: '아웃사이드', OH2: '아웃사이드', MB: '미들', OP: '아포짓', L: '리베로' },
+    posCode: { S: 'S', OH: 'OH', OH2: 'OH', MB: 'MB', MB2: 'MB', OP: 'OP', L: 'L' },
+    posName: { S: '세터', OH: '아웃사이드', OH2: '아웃사이드', MB: '미들', MB2: '미들', OP: '아포짓', L: '리베로' },
     title: '오늘부터 배구감독', // 바꿀 때는 index.html의 title도 함께
     home: { name: '원석 배구단', color: '#e5264b', dark: '#8f1230', players: [
       p('h1', '서하람', 'S', 3, '프로 방출', [52, 50, 64, 38, 44], 67, 173, { hair: 'lowpony', bangs: 'parted', color: 'black', eye: 'violet', skin: 'fair', face: 'slim', mood: 'cool', build: 'slim' }, '이번엔 내가 고른다'),

@@ -36,8 +36,10 @@
     }
     for (const p of t.base) names.add(p.name); t.kit = p => p.pos === 'L' ? lib : kit;
   });
+  // 두 번째 미들. 먼저 만든 선수들이 바뀌지 않게 따로 뽑아 맨 끝에 둔다
+  LIST.forEach((t, i) => { const R = G.ENGINE.rng(90000 + i * 131); let p; do p = P.make(R, [...G.DATA.home.players, ...t.base], { pos: 'MB', from: { 고교: 'school', 동네: 'school', 실업: 'work', '2군': 'work', 프로: 'pro' }[t.tier], id: t.id + 'MB2' }); while (names.has(p.name)); names.add(p.name); t.base = [...t.base, p]; });
   // 자리에서의 실력이 level이 되게 능력치를 통째로 올리거나 내린다. 에이스는 조금 더 강하다
-  const build = (t, level) => ({ ...t, level, players: t.base.map(p => { const d = level + (p.pos === t.ace ? 3 : -.6) - P.rate(p), q = { ...p, kit: t.kit(p) }; for (const k of KEYS) q[k] = Math.round(Math.max(12, Math.min(97, p[k] + d))); return q; }) });
+  const build = (t, level) => { const all = t.base.map((p, i) => { const d = level + (p.pos === t.ace && i < 6 ? 3 : -.6) - P.rate(p), q = { ...p, kit: t.kit(p) }; for (const k of KEYS) q[k] = Math.round(Math.max(12, Math.min(97, p[k] + d))); return q; }); return { ...t, level, players: all.slice(0, 6), mid: all[6] }; }; // mid: 번갈아 뛰는 미들
   // 위 리그로 갈수록 더 강해진다. 우리가 자란 만큼의 60%쯤 따라오므로 키운 보람은 남는다
   // day: 날짜, lap: 리그가 주는 어려움(SEASON.hard), us: 선발 평균 실력, skills: 스킬이 열린 선발 수, slump: 연달아 진 횟수(질수록 조금 약해진다), final: 결승
   const START = 58.8;

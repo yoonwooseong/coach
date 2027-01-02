@@ -1,6 +1,6 @@
-// 우리 팀: 선수단(최대 14명), 선발 6자리, 저장. 화면 코드 없음
+// 우리 팀: 선수단(최대 15명), 선발 7자리(미들 두 명은 번갈아 뛴다), 저장. 화면 코드 없음
 (function (G) {
-  const SLOT = ['S', 'OH', 'OH2', 'MB', 'OP', 'L'], KEY = 'wonseok.save', MAX = 14, P = G.PLAYERS;
+  const KIND = ['S', 'OH', 'OH2', 'MB', 'OP', 'L'], SLOT = [...KIND, 'MB2'], KEY = 'wonseok.save', MAX = 15, P = G.PLAYERS;
   const Q = typeof location === 'undefined' ? new Map() : new URLSearchParams(location.search), test = Q.has('seed'); // 시드로 시험할 때는 저장을 읽지도 쓰지도 않는다
   let S;
   // 창단 선수 여섯 명 뽑기: 사연이 있는 선수(STARS.OLD)는 한 사람마다 열에 셋, 나머지 자리는 새로 만든다. 실력은 누가 나와도 비슷하게 맞춘다
@@ -10,26 +10,32 @@
   function draft(R, rivals) {
     const r0 = R(), n = r0 < .01 ? 2 : r0 < .1 ? 1 : 0, out = [], big = [], copy = ({ want, ask, place, ...p }) => ({ ...p, look: { ...p.look } });
     for (let i = 0; i < n; i++) { const r = R(), v = G.STARS.get(r < .35 ? 'h2' : G.STARS.RARE); if (r < .43 && !out.some(p => p.id === v.id)) out.push(copy(v)); else { const q = R(); big.push(q < .05 ? 97 : q < .22 ? 92 : 87); } }
-    for (const p of G.STARS.OLD) if (p.pot <= LOW && R() < .3 && !out.some(q => q.pos === p.pos) && SLOT.length - out.length > big.length) out.push(copy(p));
-    const cards = CARD.slice(); for (const p of out) { const i = cards.indexOf(p.pot); if (i >= 0) cards.splice(i, 1); } while (cards.length > SLOT.length - out.length - big.length) cards.splice(Math.floor(R() * (cards.length - 1)), 1); // 가장 좋은 카드는 남긴다
+    for (const p of G.STARS.OLD) if (p.pot <= LOW && R() < .3 && !out.some(q => q.pos === p.pos) && KIND.length - out.length > big.length) out.push(copy(p));
+    const cards = CARD.slice(); for (const p of out) { const i = cards.indexOf(p.pot); if (i >= 0) cards.splice(i, 1); } while (cards.length > KIND.length - out.length - big.length) cards.splice(Math.floor(R() * (cards.length - 1)), 1); // 가장 좋은 카드는 남긴다
     const hand = [...big, ...cards].sort(() => R() - .5);
-    for (const pos of SLOT) {
+    for (const pos of KIND) {
       if (out.some(p => p.pos === pos)) continue; const from = ['school', 'school', 'work', 'work', 'pro'][Math.floor(R() * 5)], p = P.make(R, [...out, ...rivals], { pos, from, id: 'n' + pos }), c = hand.pop(), r = R(), stay = G.STARS.STAY[from].filter(x => !out.some(q => q.hello === x));
       p.pot = c > LOW ? c + Math.floor(R() * 5) - 2 : Math.min(LOW, c + (r < .2 && c < 77 ? -5 : r > .8 ? 5 : 0) + Math.floor(R() * 5) - 2);
       const d = Math.round(P.rate(G.DATA.home.players.find(q => q.pos === pos), pos) + (R() - .5) * 4 - P.rate(p, pos)); for (const k of P.KEYS) p[k] = Math.max(12, p[k] + d);
       p.hello = stay[Math.floor(R() * stay.length)]; out.push(p);
     }
-    return SLOT.map(k => out.find(p => p.pos === k));
+    return KIND.map(k => out.find(p => p.pos === k));
   }
   // lot: 창단 선수를 뽑는다. 아니면 정해진 여섯 명(시험과 옛 저장)
   function fresh(seed, lot) {
     const R = G.ENGINE.rng(seed), rivals = G.DATA.away.players, six = lot ? draft(G.ENGINE.rng(seed + 15487469), rivals) : G.DATA.home.players.map(p => ({ ...p })), all = six.slice();
-    for (const pos of SLOT) all.push(P.make(R, [...all, ...rivals], { pos, from: R() < .6 ? 'school' : 'work', id: 'b' + pos })); // 처음 주어지는 후보 6명
-    if (lot) for (const p of all.slice(6)) p.pot = Math.min(LOW, p.pot);
-    return { v: 1, seed, ...(lot && { lot: 1, found: six.filter(p => p.star).map(p => p.id) }), season: G.SEASON.fresh(1), players: all, lineup: Object.fromEntries(six.map(p => [p.pos, p.id])) };
+    for (const pos of KIND) all.push(P.make(R, [...all, ...rivals], { pos, from: R() < .6 ? 'school' : 'work', id: 'b' + pos })); // 처음 주어지는 6명. 그중 미들은 두 번째 미들로 바로 선발이 된다
+    if (lot) { for (const p of all.slice(6)) p.pot = Math.min(LOW, p.pot); const m = all.find(p => p.id === 'bMB'), d = Math.round(P.rate(G.DATA.home.players.find(q => q.pos === 'MB')) - 2 - P.rate(m)); for (const k of P.KEYS) m[k] = Math.max(12, m[k] + d); m.pot = Math.max(57, m.pot); m.hello = '저도 여기 남을래요.'; }
+    return { v: 1, seed, ...(lot && { lot: 1, found: six.filter(p => p.star).map(p => p.id) }), season: G.SEASON.fresh(1), players: all, lineup: { ...Object.fromEntries(six.map(p => [p.pos, p.id])), MB2: 'bMB' } };
   }
-  const good = s => s && s.v === 1 && Array.isArray(s.players) && SLOT.every(k => s.players.some(p => p.id === s.lineup?.[k])) && new Set(SLOT.map(k => s.lineup[k])).size === 6;
-  function load() { let s; if (!test) try { s = JSON.parse(localStorage.getItem(KEY)); } catch {} S = good(s) && (s.lot || s.coach || s.week > 1) ? s : fresh(test ? +Q.get('seed') : Math.floor(Math.random() * 2 ** 31), !test || Q.has('draft')); /* 시작만 하고 이름을 안 적은 옛 저장은 새로 뽑는다. &draft=1 시험에서도 뽑기 */ if (!(S.season?.lv >= 0)) { S.news = !!S.season; S.season = G.SEASON.fresh(1); } /* 리그가 없던 옛 저장은 선수를 그대로 둔 채 동네 리그부터 */ if (test && Q.has('lv')) S.season = G.SEASON.fresh(1, Math.min(G.SEASON.LAST, +Q.get('lv'))); if (test && Q.has('day')) { const l = G.SEASON.league(S.season); S.week = +Q.get('day'); S.season.g = Math.min(l.games, S.week - 1); if (S.week > l.games) S.season.final = l.teams[5]; } if (test && Q.has('bloom')) for (const p of S.players) p.bloom = true; if (test && Q.has('zero')) for (const p of S.players) if (p.pos === 'OP') { p.pot = Math.max(p.pot, 82); p.sp = Math.max(p.sp, 74); } for (const p of [...S.players, ...(S.album || [])]) { const t = G.STARS.get(p.id); if (t) p.look = { ...t.look }; } /* 이야기 선수의 생김새를 고치면 저장된 선수도 따라온다 */ G.SKILLS.deal(S.players); G.CLUB.set(test && Q.has('club') ? { ...S.club, color: Q.get('club')[0], pat: Q.get('club')[1] } : S.club); /* &club=41 색과 무늬. 시험용: ?seed=5&bloom=1 모두 개화, &day=4 넷째 날 상대, &lv=3 프로 리그 */ save(); return S; }
+  // 선발이 여섯 명이던 옛 저장: 후보 가운데 가장 좋은 미들을 두 번째 미들로 세운다. 미들 후보가 없으면 한 명을 새로 준다
+  function seven(s) {
+    if (!s?.lineup || !Array.isArray(s.players) || s.lineup.MB2 || !KIND.every(k => s.lineup[k])) return s; const on = Object.values(s.lineup);
+    let m = s.players.filter(p => p.pos === 'MB' && !on.includes(p.id)).sort((a, b) => P.rate(b) - P.rate(a))[0];
+    if (!m) { m = P.make(G.ENGINE.rng((s.seed || 1) + 314159), [...s.players, ...G.DATA.away.players], { pos: 'MB', from: 'work', id: 'mb2' }); m.pot = Math.max(55, Math.min(74, m.pot)); s.players.push(m); } s.lineup.MB2 = m.id; return s;
+  }
+  const good = s => s && s.v === 1 && Array.isArray(s.players) && SLOT.every(k => s.players.some(p => p.id === s.lineup?.[k])) && new Set(SLOT.map(k => s.lineup[k])).size === SLOT.length;
+  function load() { let s; if (!test) try { s = seven(JSON.parse(localStorage.getItem(KEY))); } catch {} S = good(s) && (s.lot || s.coach || s.week > 1) ? s : fresh(test ? +Q.get('seed') : Math.floor(Math.random() * 2 ** 31), !test || Q.has('draft')); /* 시작만 하고 이름을 안 적은 옛 저장은 새로 뽑는다. &draft=1 시험에서도 뽑기 */ if (!(S.season?.lv >= 0)) { S.news = !!S.season; S.season = G.SEASON.fresh(1); } /* 리그가 없던 옛 저장은 선수를 그대로 둔 채 동네 리그부터 */ if (test && Q.has('lv')) S.season = G.SEASON.fresh(1, Math.min(G.SEASON.LAST, +Q.get('lv'))); if (test && Q.has('day')) { const l = G.SEASON.league(S.season); S.week = +Q.get('day'); S.season.g = Math.min(l.games, S.week - 1); if (S.week > l.games) S.season.final = l.teams[5]; } if (test && Q.has('bloom')) for (const p of S.players) p.bloom = true; if (test && Q.has('zero')) for (const p of S.players) if (p.pos === 'OP') { p.pot = Math.max(p.pot, 82); p.sp = Math.max(p.sp, 74); } for (const p of [...S.players, ...(S.album || [])]) { const t = G.STARS.get(p.id); if (t) p.look = { ...t.look }; } /* 이야기 선수의 생김새를 고치면 저장된 선수도 따라온다 */ G.SKILLS.deal(S.players); G.CLUB.set(test && Q.has('club') ? { ...S.club, color: Q.get('club')[0], pat: Q.get('club')[1] } : S.club); /* &club=41 색과 무늬. 시험용: ?seed=5&bloom=1 모두 개화, &day=4 넷째 날 상대, &lv=3 프로 리그 */ save(); return S; }
   // 삭제: 저장을 지우고, 다시 접속할 때까지 아무것도 다시 저장하지 않는다(소리 같은 설정은 남긴다)
   let gone = false; const wipe = () => { gone = true; if (!test) try { localStorage.removeItem(KEY); return localStorage.getItem(KEY) === null; } catch { return false; } return true; };
   function save() { if (!test && !gone) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
@@ -40,24 +46,26 @@
   // 인연이 이어진 선발: 짝이 둘 다 선발인 선수 id들
   const B = G.STARS, linked = (line = S.lineup) => B.PAIRS.filter(x => SLOT.some(k => line[k] === x[0]) && SLOT.some(k => line[k] === x[1])).flatMap(x => x.slice(0, 2));
   const plus = p => { const q = { ...p }; for (const k of P.KEYS) q[k] = Math.min(99, p[k] + B.PLUS); return q; };
-  const raw = (line = S.lineup) => SLOT.reduce((n, k) => n + P.rate(get(line[k]), k), 0) / 6, power = (line = S.lineup) => raw(line) + linked(line).length * B.PLUS / 6;
-  // 추천 편성: 여섯 자리에 누구를 세울지 모든 조합 가운데 전력이 가장 높은 것을 찾는다(자리 묶음별 최고 점수를 선수마다 갱신)
+  const raw = (line = S.lineup) => SLOT.reduce((n, k) => n + P.rate(get(line[k]), k), 0) / SLOT.length, power = (line = S.lineup) => raw(line) + linked(line).length * B.PLUS / SLOT.length;
+  // 추천 편성: 일곱 자리에 누구를 세울지 모든 조합 가운데 전력이 가장 높은 것을 찾는다(자리 묶음별 최고 점수를 선수마다 갱신)
   // 인연이 있으면 그 짝을 꼭 넣은 편성도 따로 찾아 견준다
   // 고유 스킬이 열린 선수는 그만큼 쳐 준다(안 그러면 1점 차이로 에이스를 후보로 내린다)
-  const SKILL = 4, worth = p => G.SKILLS.of(p).open ? SKILL : 0, total = l => power(l) + SLOT.reduce((n, k) => n + worth(get(l[k])), 0) / 6;
+  const SKILL = 4, worth = p => G.SKILLS.of(p).open ? SKILL : 0, total = l => power(l) + SLOT.reduce((n, k) => n + worth(get(l[k])), 0) / SLOT.length;
   function best() {
     const was = JSON.stringify(S.lineup);
     let sets = [[]]; for (const x of B.PAIRS) if (get(x[0]) && get(x[1])) sets = sets.concat(sets.filter(s => s.length < 6).map(s => [...s, x[0], x[1]]));
     for (const s of sets) { const l = fit(s); if (l && total(l) > total(S.lineup) + 1e-9) S.lineup = l; } save(); return JSON.stringify(S.lineup) !== was;
   }
   function fit(must) {
-    let top = Array(64).fill(null); top[0] = { n: 0, l: {} };
-    for (const p of S.players) { const next = must.includes(p.id) ? Array(64).fill(null) : top.slice(); for (let m = 0; m < 64; m++) if (top[m]) SLOT.forEach((k, i) => { const t = m | 1 << i; if (t === m) return; const n = top[m].n + P.rate(p, k) + worth(p); if (!next[t] || n > next[t].n) next[t] = { n, l: { ...top[m].l, [k]: p.id } }; }); top = next; }
-    return top[63]?.l;
+    const ALL = 1 << SLOT.length; let top = Array(ALL).fill(null); top[0] = { n: 0, l: {} };
+    for (const p of S.players) { const next = must.includes(p.id) ? Array(ALL).fill(null) : top.slice(); for (let m = 0; m < ALL; m++) if (top[m]) SLOT.forEach((k, i) => { const t = m | 1 << i; if (t === m) return; const n = top[m].n + P.rate(p, k) + worth(p); if (!next[t] || n > next[t].n) next[t] = { n, l: { ...top[m].l, [k]: p.id } }; }); top = next; }
+    return top[ALL - 1]?.l;
   }
-  const team = () => ({ ...G.DATA.home, form: form(), players: starters().map(([k, p]) => { const q = G.SKILLS.give(P.play(p, k)); return linked().includes(p.id) ? plus(q) : q; }),
+  // players: 코트에 서는 여섯 명, mid: 번갈아 뛰는 두 번째 미들
+  const ready = ([k, p]) => { const q = G.SKILLS.give(P.play(p, k)); return linked().includes(p.id) ? plus(q) : q; };
+  const team = () => ({ ...G.DATA.home, form: form(), players: starters().filter(([k]) => k !== 'MB2').map(ready), mid: ready(['MB2', get(S.lineup.MB2)]),
     // 경기 중 교체 후보: 자리마다 잘하는 순서
-    bench: Object.fromEntries(SLOT.map(k => [k, bench().sort((a, b) => P.rate(b, k) - P.rate(a, k)).map(p => G.SKILLS.give(P.play(p, k)))])) });
+    bench: Object.fromEntries(KIND.map(k => [k, bench().sort((a, b) => P.rate(b, k) - P.rate(a, k)).map(p => G.SKILLS.give(P.play(p, k)))])) });
   function add(p) { if (S.players.length >= MAX) return false; S.players.push(p); G.SKILLS.deal(S.players); save(); return true; }
   // 오늘의 상대. 세기는 훈련 뒤의 우리 팀을 보고 정한다
   const season = () => S.season, title = () => G.SEASON.title(S.season.lv, cups()[3] > 0);
@@ -81,7 +89,7 @@
     const seen = [...S.players, ...G.DATA.away.players, ...Object.values(wait).flat()];
     for (const from of open) {
       // 세 곳 모두 서로 다른 자리의 후보가 나온다
-      const pos = SLOT.slice().sort(() => R() - .5).slice(0, 3);
+      const pos = KIND.slice().sort(() => R() - .5).slice(0, 3);
       list[from] = pos.map((k, i) => { const p = P.make(R, seen, { pos: k, from, id: `w${S.week}${from[0]}${i}` }); seen.push(p); const t = p.pot < 55 ? 0 : p.pot < 75 ? 1 : 2; p.hunch = R() < .65 ? t : Math.floor(R() * 3); if (from === 'abroad') p.hard = true; return p; });
       list[from].unshift(...wait[from]);
     }
@@ -145,7 +153,7 @@
   }
   // 대기실에 놓일 어제의 신문이나 쪽지
   function paper() {
-    const l = S.last; if (!l?.foe) return null; const R = G.ENGINE.rng(S.seed + S.week * 32416190071 % 2147483647), six = starters().map(x => x[1]), from = six[Math.floor(R() * 6)], star = l.star && known(l.star);
+    const l = S.last; if (!l?.foe) return null; const R = G.ENGINE.rng(S.seed + S.week * 32416190071 % 2147483647), six = starters().map(x => x[1]), from = six[Math.floor(R() * six.length)], star = l.star && known(l.star);
     return { ...G.PAPER.make(R, { ...l, streak: S.streak || 0, star: star?.name, crowd: S.seen?.[1] || 0, team: G.DATA.home.name, coach: S.coach || '', title: title(), from: from.name }), p: l.win ? star || from : from, day: S.week - 1 };
   }
   // 돌려주는 값은 [{ p, up: { 능력치: 오른 값 }, first: 어제 경기에 뛰었는지 }]. 오늘 이미 했으면 null
@@ -193,9 +201,9 @@
   const dump = () => JSON.stringify({ app: 'wonseok-volley', save: S });
   const wash = v => typeof v === 'string' ? v.replace(/[<>&"'`\\]/g, '') : Array.isArray(v) ? v.map(wash) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [wash(k), wash(x)])) : v;
   const num = p => P.KEYS.every(k => Number.isFinite(p[k])) && Number.isFinite(p.pot) && Number.isFinite(p.no) && Number.isFinite(p.h) && typeof p.name === 'string' && typeof p.id === 'string' && SLOT.includes(p.pos) && p.look && typeof p.look === 'object';
-  function read(text) { try { const d = JSON.parse(text), s = wash(d.save); return d.app === 'wonseok-volley' && good(s) && s.players.length <= MAX && s.players.every(num) && Number.isFinite(s.seed) ? s : null; } catch { return null; } }
+  function read(text) { try { const d = JSON.parse(text), s = seven(wash(d.save)); return d.app === 'wonseok-volley' && good(s) && s.players.length <= MAX && s.players.every(num) && Number.isFinite(s.seed) ? s : null; } catch { return null; } }
   const restore = text => { const s = read(text); if (!s) return false; S = s; save(); return true; };
   // 팀 이름과 유니폼
   const setClub = c => { S.club = G.CLUB.set(c); save(); };
-  G.SQUAD = { title, wipe, forecast, paper, past, setClub, dump, read, restore, total: (l = S.lineup) => total(l), visit, reply, linked, rival, season, crowd, nextSeason, news, told, cups, seen: () => S.seen || [0, 0], coach, setCoach, SLOT, MAX, load, save, get, slotOf, starters, bench, swap, power, best, team, add, PLACE, MORE, opened, found: () => S.found || [], scout, mend, gem, candidate, peek, sign, talk, say, release, nextDay, TRAIN, finish, trained: () => S.trained || null, book, count, known, form, body, tiring, buds, gemOf, advise, train, day: () => S.week || 1, canAuto: () => S.season.lv > 0 || cups()[0] > 0, reset: lot => { S = fresh(Math.floor(Math.random() * 2 ** 31), lot); G.CLUB.set(S.club); G.SKILLS.deal(S.players); save(); }, all: () => S.players };
+  G.SQUAD = { title, wipe, forecast, paper, past, setClub, dump, read, restore, total: (l = S.lineup) => total(l), visit, reply, linked, rival, season, crowd, nextSeason, news, told, cups, seen: () => S.seen || [0, 0], coach, setCoach, SLOT, KIND, MAX, load, save, get, slotOf, starters, bench, swap, power, best, team, add, PLACE, MORE, opened, found: () => S.found || [], scout, mend, gem, candidate, peek, sign, talk, say, release, nextDay, TRAIN, finish, trained: () => S.trained || null, book, count, known, form, body, tiring, buds, gemOf, advise, train, day: () => S.week || 1, canAuto: () => S.season.lv > 0 || cups()[0] > 0, reset: lot => { S = fresh(Math.floor(Math.random() * 2 ** 31), lot); G.CLUB.set(S.club); G.SKILLS.deal(S.players); save(); }, all: () => S.players };
 })(globalThis);

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>오늘부터 배구감독</title>
-<meta name="claude:search" content="선택지로 진행하는 배구 감독 게임. 서브 구역, 토스, 공격, 블로킹을 골라 6점 한 세트(결승은 8점)를 치른다. 체육관 코트와 컷인, 슬로모션, 화면 흔들림 연출이 있는 세로 화면 스포츠 게임.">
-<meta name="description" content="원석을 찾아 프로까지. 선택으로 이기는 여자 배구 감독 게임">
+<meta name="claude:search" content="선택지로 진행하는 배구 감독 게임. 서브 구역, 토스, 공격, 블로킹을 골라 6점 한 세트(결승은 8점)나 로테이션이 있는 15점 경기를 치른다. 체육관 코트와 컷인, 슬로모션, 화면 흔들림 연출이 있는 세로 화면 스포츠 게임.">
+<meta name="description" content="재능을 찾아 프로까지. 선택으로 이기는 여자 배구 감독 게임">
 <meta property="og:type" content="website">
 <meta property="og:title" content="오늘부터 배구감독">
-<meta property="og:description" content="원석을 찾아 프로까지. 선택으로 이기는 여자 배구 감독 게임">
-<meta property="og:image" content="https://yoonwooseong.github.io/coach/icon/share.jpg">
+<meta property="og:description" content="재능을 찾아 프로까지. 선택으로 이기는 여자 배구 감독 게임">
+<meta property="og:image" content="https://yoonwooseong.github.io/coach/icon/share.jpg?v=2">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="apple-touch-icon" href="icon/180.png">
 <link rel="icon" type="image/png" href="icon/192.png">
@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-title" content="오늘부터 배구감독">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="font/big.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=69225e84">
+<link rel="stylesheet" href="css/style.css?v=a991619a">
 <style>
 #load{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3.4vh,30px);padding:20px max(22px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));text-align:center;overflow:hidden;color:#fff;background:linear-gradient(#0003,#0000 40%,#0005),var(--red);transition:opacity .35s}
 #load.off{opacity:0;pointer-events:none}
@@ -35,7 +35,7 @@
 @media (prefers-reduced-motion:reduce){#load *{animation:none!important}#load .by{transform:translateY(-60px)}}
 #fps{position:absolute;right:8px;bottom:8px;padding:3px 8px;border-radius:6px;background:#052f37aa;font-size:13px;font-variant-numeric:tabular-nums}
 </style>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/","@pixiv/three-vrm":"./lib/three-vrm.module.min.js","./js/body3d.js":"./js/body3d.js?v=d8a28f64","./js/gym3d.js":"./js/gym3d.js?v=243ffc73","./js/hair3d.js":"./js/hair3d.js?v=4d89398d","./js/scene3d.js":"./js/scene3d.js?v=a8440e0f"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/","@pixiv/three-vrm":"./lib/three-vrm.module.min.js","./js/body3d.js":"./js/body3d.js?v=d8a28f64","./js/gym3d.js":"./js/gym3d.js?v=243ffc73","./js/hair3d.js":"./js/hair3d.js?v=4d89398d","./js/scene3d.js":"./js/scene3d.js?v=b66fcafc"}}</script>
 </head>
 <body>
 <main id="game">
@@ -62,14 +62,14 @@
 </main>
 <script src="js/data.js?v=e02991eb"></script>
 <script src="js/club.js?v=a5da93f6"></script>
-<script src="js/engine.js?v=d4c01d1e"></script>
+<script src="js/engine.js?v=ac46e874"></script>
 <script src="js/looks.js?v=c95cad01"></script>
 <script src="js/players.js?v=0a17d010"></script>
 <script src="js/talk.js?v=bfd4e8dd"></script>
 <script src="js/stars.js?v=3106a260"></script>
 <script src="js/skills.js?v=79059935"></script>
 <script src="js/rivals.js?v=aa16ec26"></script>
-<script src="js/season.js?v=ceae8d5c"></script>
+<script src="js/season.js?v=028e4be3"></script>
 <script src="js/tales.js?v=b19d936c"></script>
 <script src="js/paper.js?v=0f631ad6"></script>
 <script src="js/squad.js?v=36f79fbc"></script>
@@ -86,7 +86,7 @@ const TIPS = ['감독의 눈을 쓰면 상대의 속마음이 보인다.', '블�
 let n = Math.floor(Math.random() * TIPS.length); const tip = () => { q('.tip').textContent = TIPS[n++ % TIPS.length]; }; tip(); const turn = setInterval(tip, 4000); box.onclick = tip;
 try {
   const { boot } = await import('./js/scene3d.js'); await boot(SQUAD.team(), SQUAD.rival(), say);
-  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/ui.js?v=7ce1fa53'; s.onload = ok; s.onerror = no; document.body.append(s); }); box.classList.add('off'); setTimeout(() => box.remove(), 380);
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/ui.js?v=90cde72f'; s.onload = ok; s.onerror = no; document.body.append(s); }); box.classList.add('off'); setTimeout(() => box.remove(), 380);
 } catch (e) { console.error(e); box.onclick = null; say('3D를 불러오지 못했습니다.'); q('.tip').textContent = `인터넷 연결을 확인해 주세요. ${e?.message || ''}`; const b = document.createElement('button'); b.textContent = '다시 시도'; b.onclick = () => location.reload(); box.append(b); }
 clearInterval(turn);
 </script>

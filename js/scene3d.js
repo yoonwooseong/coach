@@ -355,7 +355,7 @@ let last = null, floor = null; // 마지막 접점, 마지막 착지
 // 머리카락은 시간이 느려져도 실제 시간으로 흔들린다(안 그러면 솟은 채로 굳는다). 자리를 옮긴 직후(fresh)에는 처음 모양으로 되돌린다
 const GLOW = { smash: ['#7a1500', '#e0480f', '#ff9a3c'], wipe: ['#6b1030', '#d0245c', '#ff8fb0'], feather: ['#5a4a7a', '#a58bd6', '#e6dcff'], quick: ['#00407a', '#0a8fe0', '#7fe3ff'], pipe: ['#0b2f6b', '#2f62d8', '#9db8ff'], magic: ['#5a1470', '#b03ad0', '#f0a0ff'], sneak: ['#12352c', '#1f8a68', '#8ff0c8'], wall: ['#2b3440', '#6d7f92', '#d5e2ee'], guard: ['#0c4a1e', '#2aa04a', '#a4f5a8'], ace: ['#8a5200', '#e0a010', '#ffd23f'] };
 let lit = ''; const tint = c => { lit = c; for (const m of trail) m.material.color.set(c); };
-const refresh = (a, dt) => { a.root.updateMatrixWorld(true); if (a.fresh) { a.fresh = false; a.vrm.humanoid.update(); a.root.updateMatrixWorld(true); a.vrm.springBoneManager?.reset(); } a.vrm.update(Math.min(.05, dt)); for (const { b, q, max } of a.vrm.locks || []) { const w = b.quaternion.angleTo(q); if (w > max) { b.quaternion.rotateTowards(q, w - max); b.updateMatrix(); } b.matrixWorld.multiplyMatrices(b.parent.matrixWorld, b.matrix); } };
+const refresh = (a, dt) => { a.guide.still = !a.fresh; a.root.updateMatrixWorld(true); if (a.fresh) { a.fresh = false; a.vrm.humanoid.update(); a.root.updateMatrixWorld(true); a.vrm.springBoneManager?.reset(); } a.vrm.update(Math.min(.05, dt)); for (const { b, q, max } of a.vrm.locks || []) { const w = b.quaternion.angleTo(q); if (w > max) { b.quaternion.rotateTowards(q, w - max); b.updateMatrix(); } b.matrixWorld.multiplyMatrices(b.parent.matrixWorld, b.matrix); } a.guide.still = false; };
 function render(raw, dt) {
   ball.scale.setScalar(clamp(cam.position.distanceTo(ball.position) / 9, 1, 1.7)); judge.visible = cam.position.distanceTo(judge.position) > 8; // 멀리서는 공을 조금 크게 그려 잘 보이게 한다
   for (const a of actors) {
@@ -378,7 +378,9 @@ function render(raw, dt) {
   camera(raw);
   // 낮은 카메라 바로 앞을 가리는 선수는 숨긴다(때리는 사람과 블로커는 남긴다)
   const low = shot === 'spike' || shot === 'guard' || shot === 'face' || shot === 'save'; for (const a of actors) a.root.visible = phase.k === 'cup' ? a.team === 0 : !(low && a !== phase.a && (shot === 'face' || (a !== cur.hit && !cur.blockers?.some(q => q.b === a))) && cam.position.distanceTo(a.root.position) < 3.2);
-  R.render(scene, cam);
+  // 그릴 때 필요 없는 계산은 뺀다: 쉬는 선수, 자세만 정하는 보조 뼈대
+  const off = on => { for (const a of actors) a.guide.still = on; for (const a of spare) a.root.still = on && !a.root.visible; };
+  off(true); R.render(scene, cam); off(false);
 }
 // 자동 화질: 초당 27장 미만이 이어질 때만 낮추고, 효과가 없으면 되돌린다
 let quality = 2, level = 0; const tuner = { seen: [], before: 0, from: 0, locked: false }, LEVELS = [[2, 2048], [2, 1024], [1.75, 1024], [1.75, 0], [1.5, 0]];

@@ -150,9 +150,11 @@ const iris = (base, d, eye) => picture(base, 1024, 512, (g, c) => {
 });
 const tieGeo = new THREE.TorusGeometry(1, .38, 6, 12);
 // 만들기만 하고 actors에는 넣지 않는다. 버릴 때는 dropActor
+// 모델 그림은 한 번만 풀어서 모두가 나눠 쓴다(loads). still이 켜진 가지는 행렬 계산을 건너뛴다(쉬는 선수, 자세만 정하는 보조 뼈대)
+const loads = {}, rest = o => { const up = o.updateMatrixWorld; o.updateMatrixWorld = function (f) { if (!this.still) up.call(this, f); }; return o; };
 async function makeActor(data, i, team, player) {
   await document.fonts?.load('40px "Black Han Sans"', player.name + player.no).catch(() => {});
-  const L = new GLTFLoader(); L.register(p => new VRMLoaderPlugin(p)); const K = globalThis.LOOKS, look = player.look, kit = kitOf(player, team), worn = wearOf(player, team), det = detailOf(player, team), own = det ? 'own' + sigOf(det) + look.face + look.eye : '';
+  const L = new GLTFLoader(); L.register(p => { p.sourceCache = loads; return new VRMLoaderPlugin(p); }); const K = globalThis.LOOKS, look = player.look, kit = kitOf(player, team), worn = wearOf(player, team), det = detailOf(player, team), own = det ? 'own' + sigOf(det) + look.face + look.eye : '';
   const vrm = (await L.parseAsync(data.slice(0), '')).userData.vrm; VRMUtils.removeUnnecessaryVertices(vrm.scene); VRMUtils.combineSkeletons(vrm.scene);
   const root = new THREE.Group(); root.add(vrm.scene); root.rotation.y = team ? Math.PI : 0; root.updateMatrixWorld(true);
   const tint = (m, c, s = c) => { m.color?.set(c); m.shadeColorFactor?.set(s); }, dim = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(); let ties = [], chains = null;
@@ -180,6 +182,7 @@ async function makeActor(data, i, team, player) {
     }
   });
   const a = { vrm, root, team, i, wear: worn, own, p: player, plan: [], bones: {}, rest: {} };
+  rest(root); a.guide = rest(vrm.humanoid.normalizedHumanBonesRoot);
   for (const b of [...NAMES, 'leftToes', 'rightToes']) a.bones[b] = vrm.humanoid.getNormalizedBoneNode(b);
   // 머리끈. 쓰지 않는 머리카락 뼈는 흔들림 계산에서 뺀다
   const head = vrm.humanoid.getRawBoneNode('head'); for (const t of ties) { const m = new THREE.Mesh(tieGeo, new THREE.MeshLambertMaterial({ color: team ? '#ffffff' : '#ffd23f' })); m.scale.setScalar(t.r); m.position.copy(t.p); m.quaternion.setFromUnitVectors(V(0, 0, 1), t.d); root.add(m); m.updateMatrixWorld(); let bone = head; if (t.p.y < 1.3) bone = vrm.scene.getObjectByName(`J_Sec_Hair${t.p.y < 1.15 ? 4 : 3}_${t.p.x > .05 ? '05' : t.p.x < -.05 ? '10' : '08'}`) || head; bone.attach(m); }

@@ -97,7 +97,8 @@
     const l = [...$('cover').querySelectorAll('[data-song]')], show = () => { const at = SOUND.song().no - 1; l.forEach(b => b.setAttribute('aria-pressed', opt.bgm && +b.dataset.song === at)); }; show(); SOUND.changed = show; $('bgm').addEventListener('change', show);
     l.forEach(b => { b.onclick = () => { if (!opt.bgm) { opt.bgm = $('bgm').checked = true; save(); apply(); } SOUND.choose(+b.dataset.song); show(); }; }); // 배경음을 꺼 두었으면 켠다
   }
-  const files = `<div class="sv2"><button id="svo">저장 파일 만들기</button><button id="svi">저장 파일 불러오기</button><input type="file" id="svf" accept=".json,application/json" hidden><button id="del">삭제하기</button></div><p class="tip2" id="svt" aria-live="polite">${matchMedia('(display-mode:standalone)').matches || navigator.standalone ? '폰을 바꿀 때 저장 파일로 옮길 수 있습니다.' : '아이폰은 공유 단추의 “홈 화면에 추가”로 주소창 없이 넓게 할 수 있습니다. 홈 화면 앱은 처음부터 시작하므로, 먼저 저장 파일을 만들어 그 앱에서 불러오세요.'}</p>`;
+  const HOST = globalThis.HOST; // 다른 앱 안에서 돌 때만 있다(toss/bridge.js). 그때는 저장 파일과 홈 화면 안내를 숨긴다
+  const files = `<div class="sv2"><button id="svo"${HOST ? ' hidden' : ''}>저장 파일 만들기</button><button id="svi"${HOST ? ' hidden' : ''}>저장 파일 불러오기</button><input type="file" id="svf" accept=".json,application/json" hidden><button id="del">삭제하기</button></div><p class="tip2" id="svt" aria-live="polite">${HOST ? '' : matchMedia('(display-mode:standalone)').matches || navigator.standalone ? '폰을 바꿀 때 저장 파일로 옮길 수 있습니다.' : '아이폰은 공유 단추의 “홈 화면에 추가”로 주소창 없이 넓게 할 수 있습니다. 홈 화면 앱은 처음부터 시작하므로, 먼저 저장 파일을 만들어 그 앱에서 불러오세요.'}</p>`;
   const power = () => Math.round(SQUAD.power());
   // 처음 시작할 때 한 번 묻는다. 첫 화면에서 이름을 눌러 바꿀 수 있다
   // 유니폼 그림(등판). 고르는 동안 바로 바뀌어 보이게 3D 대신 간단한 그림을 쓴다
@@ -108,7 +109,7 @@
   function hello() {
     const first = !SQUAD.coach(), c = CLUB.get(); SOUND.scene('desk');
     const team = `<label class="fl">팀 이름<input id="club" class="inp" maxlength="7" autocomplete="off" enterkeyhint="done" value="${c.name}"></label><div class="wear"><div id="shirt"></div><div><div class="cols" role="group" aria-label="유니폼 색">${CLUB.COLORS.map((k, i) => `<button data-c="${i}" aria-label="${k.name}" style="background:${k.main}"></button>`).join('')}</div><div class="pats" role="group" aria-label="유니폼 무늬">${CLUB.PATTERNS.map((n, i) => `<button data-t="${i}">${n}</button>`).join('')}</div></div></div>`;
-    cover(`${first ? `${gymArt()}<h1>${D.title.replace(' ', ' <br>')}</h1><p class="tx">${SEASON.LEAGUES[0].open} 남은 선수는 일곱&nbsp;명뿐이다.</p><p>감독님, 성함이?</p>` : '<div class="bar"><button data-go="home">뒤로</button><h2>우리 팀</h2></div><label class="fl" for="coach">감독 이름</label>'}<input id="coach" class="inp" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="감독 이름 (8자까지)" aria-label="감독 이름" value="${SQUAD.coach()}">${first ? '' : team}<button class="go2">${first ? '취임하기' : '저장'}</button>${first ? '' : sets + songs + files + '<p class="fict">이 게임의 팀과 인물은 모두 지어낸 것입니다. 실제 팀, 선수와 관계가 없습니다.</p>'}`, run);
+    cover(`${first ? `${gymArt()}<h1>${D.title.replace(' ', ' <br>')}</h1><p class="tx">${SEASON.LEAGUES[0].open} 남은 선수는 일곱&nbsp;명뿐이다.</p><p>감독님, 성함이?</p>` : '<div class="bar"><button data-go="home">뒤로</button><h2>우리 팀</h2></div><label class="fl" for="coach">감독 이름</label>'}<input id="coach" class="inp" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="감독 이름 (8자까지)" aria-label="감독 이름" value="${SQUAD.coach()}">${first ? '' : team}<button class="go2">${first ? '취임하기' : '저장'}</button>${first ? '' : sets + songs + files + '<p class="fict">이 게임의 팀과 인물은 모두 지어낸 것입니다. 실제 팀, 선수와 관계가 없습니다.<br>노래와 글, 프로그램을 만드는 데 생성형 AI를 활용했습니다.</p>'}${first ? '<p class="fict">노래와 글을 만드는 데 생성형 AI를 활용한 게임입니다.</p>' : ''}`, run);
     const e = $('cover'), i = $('coach'), ok = () => { if (!SQUAD.setCoach(i.value)) { i.placeholder = '이름을 적어 주세요'; i.focus(); return; } document.activeElement?.blur(); if (!first) { SQUAD.setClub({ ...c, name: $('club').value }); paint(); SCENE.boards(); } home(); };
     e.querySelector('.go2').onclick = ok; e.querySelectorAll('.inp').forEach(x => { x.onkeydown = v => { if (v.key === 'Enter' && !v.isComposing) ok(); }; }); if (first) { e.classList.add('first'); greet(); return; } e.classList.add('club'); saves(); playlist();
     const show = () => { $('shirt').innerHTML = shirt(c.color, c.pat); e.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.c === c.color)); e.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.t === c.pat)); e.style.background = CLUB.COLORS[c.color].bar; }; show();
@@ -119,7 +120,7 @@
     const say = t => { $('svt').textContent = t; }; let got = null;
     $('svo').onclick = async () => { const n = `오늘부터배구감독_${SQUAD.day()}일차.json`, f = new File([SQUAD.dump()], n, { type: 'application/json' }); try { if (navigator.canShare?.({ files: [f] }) && navigator.maxTouchPoints) await navigator.share({ files: [f] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); } say('저장 파일을 만들었습니다.'); } catch (x) { if (x.name !== 'AbortError') say('파일을 만들지 못했습니다. ' + x.message); } };
     $('del').hidden = !SQUAD.coach(); $('del').onclick = () => {
-      const b = $('del'); if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '정말 삭제하기'; return say(`선수 ${SQUAD.all().length}명과 모든 기록이 사라지고 되돌릴 수 없습니다. 남기려면 먼저 저장 파일을 만드세요.`); }
+      const b = $('del'); if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '정말 삭제하기'; return say(`선수 ${SQUAD.all().length}명과 모든 기록이 사라지고 되돌릴 수 없습니다.${HOST ? '' : ' 남기려면 먼저 저장 파일을 만드세요.'}`); }
       if (!SQUAD.wipe()) return say('삭제하지 못했습니다. 게임을 닫았다가 다시 시도해 주세요.'); cover('<h1>삭제했습니다</h1><p class="tx">게임을 완전히 닫고 다시 접속하면 새로운 일곱 명을 만납니다.</p>'); $('cover').classList.add('bye');
     };
     $('svi').onclick = () => { if (!got) return $('svf').click(); SQUAD.restore(got); location.reload(); };
@@ -153,7 +154,8 @@
     if (b.classList.contains('mute')) { const on = !opt.sfx && !opt.bgm; opt.sfx = opt.bgm = on; save(); apply(); } SOUND.play(b.closest('#panel') || b.matches('.go,.go2') ? 'pick' : 'tap');
   });
   $('stage').insertAdjacentHTML('beforeend', '<div class="ctl"><button id="halt" aria-label="멈춤"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="autob" aria-pressed="false">자동</button></div>'); apply();
-  $('halt').onclick = halt; $('autob').onclick = () => { if (SQUAD.canAuto()) return setAuto(!opt.auto); const b = $('autob'); b.textContent = '동네 리그에서 우승하면 열린다'; clearTimeout(b.t); b.t = setTimeout(hands, 2200); }; document.addEventListener('visibilitychange', () => { if (document.hidden && !auto) halt(); }); // 다른 앱에 다녀와도 그 자리에서 잇는다 SOUND.ready();
+  $('halt').onclick = halt; $('autob').onclick = () => { if (SQUAD.canAuto()) return setAuto(!opt.auto); const b = $('autob'); b.textContent = '동네 리그에서 우승하면 열린다'; clearTimeout(b.t); b.t = setTimeout(hands, 2200); }; document.addEventListener('visibilitychange', () => { if (document.hidden && !auto) halt(); }); // 다른 앱에 다녀와도 그 자리에서 잇는다
+  SOUND.ready();
   // 누르는 느낌: 대는 순간 쏙 들어가고(dn), 떼면 통 튀며(up) 누른 자리에 고리가 퍼진다. 고리는 화면이 바뀌어도 남아 눌렸다는 것을 알려 준다
   {
     let b = null; const off = () => { b?.classList.remove('dn'); const was = b; b = null; return was; };
@@ -247,6 +249,11 @@
         <p>${s ? s.story : f ? f[1] : `“${p.line}”`}${end ? ' ' + end.text : ''}</p><div class="st">${P.KEYS.map(x => `<span>${P.STAT[x]}<i>${p[x]}</i></span>`).join('')}</div>${record(p)}${k.open ? skill(p) : ''}${bond(p, true)}`);
     }
   }
+  // 뒤로가기(안드로이드 단추): 창 닫기 → 경기 멈춤 → 감독실 순서. 더 갈 곳이 없으면 false
+  globalThis.BACK = () => {
+    const d = $('game').querySelector('.pop2'); if (d) { d.close(); return true; } if ($('cover').hidden && now) { halt(); return true; }
+    const b = $('cover').hidden ? null : $('cover').querySelector('[data-go=home]'); if (b) b.click(); return !!b;
+  };
   // 작은 창. 바깥이나 닫기를 누르면 닫힌다
   function pop(html, closed) {
     const d = document.createElement('div'); d.className = 'pop2'; d.innerHTML = `<div role="dialog" aria-modal="true">${html}<button class="go2">닫기</button></div>`; $('game').append(d); photos(d);
@@ -299,7 +306,11 @@
   function ranking() { const s = SQUAD.season(), left = SEASON.league(s).games - s.g; return standing(s, SEASON.league(s).name, s.final ? '결승만 남았다' : left ? `남은 경기 ${left} · 2위까지 결승` : ''); }
   // 리그 칸을 누르면 아래에 그 리그가 나온다: 지금 리그는 순위, 지난 리그는 그때 결과, 잠긴 리그는 여는 방법
   const stage = () => { const s = SQUAD.season(); return s.over === 1 ? Math.min(SEASON.LAST, s.lv + 1) : s.lv; };
+  // 온라인 대회는 아직 없다. 나중에 열릴 자리만 리그 맨 아래에 보여 준다
+  const NET = SEASON.LEAGUES.length, champ = () => SQUAD.cups()[SEASON.LAST] > 0;
+  const online = () => `<div class="rank"><div class="bar"><h3>온라인 대회</h3><span>준비 중</span></div></div><p class="tx">${champ() ? '챔피언 감독에게 참가 자격이 생겼다. 대회는 아직 준비 중이고, 나중에 업데이트로 열릴 예정이다.' : '다른 감독이 키운 팀과 겨루는 대회. 네 리그에서 모두 우승한 감독만 나갈 수 있다.'}</p><p>${champ() ? '그때까지 팀을 더 키워 두세요.' : '아직 준비 중이고, 나중에 업데이트로 열릴 예정입니다.'}</p>`;
   function result(lv) {
+    if (lv === NET) return online();
     const L = SEASON.LEAGUES[lv], r = SQUAD.past(lv), won = SQUAD.cups()[lv] || lv < stage(); if (!r && !won) return `<p class="tx">${SEASON.LEAGUES[lv - 1].name}에서 우승하면 열린다.</p>`;
     if (!r) return `<div class="rank"><div class="bar"><h3>${L.name} 우승</h3></div></div><p class="tx">${L.win}</p><p>결과를 남기기 전에 우승한 리그라 순위표는 없습니다. 다음 리그부터는 모두 남습니다.</p>`;
     const foe = r.final && RIVALS.LIST.find(t => t.id === r.final), [w, l] = r.t.us;
@@ -311,7 +322,7 @@
     $('cover').classList.add('mg'); $('cover').querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => ranks(+b.dataset.lv); });
   }
   // 리그 네 단계가 어디까지 열렸는지. 우승한 곳에는 별이 붙는다
-  function ladder(view) { const at = stage(), cups = SQUAD.cups(); return `<ol class="lad">${SEASON.LEAGUES.map((l, i) => `<li class="${i === at ? 'on' : i > at ? 'no' : ''}"${i === at ? ' aria-current="step"' : ''}>${view >= 0 ? `<button data-lv="${i}" aria-pressed="${i === view}">` : ''}${cups[i] || i < at ? cup(i) : ''}<b>${l.name}</b><small>${i < at || cups[i] ? `★ 우승${cups[i] > 1 ? ' ' + cups[i] : ''}` : i === at ? '도전 중' : '잠김'}</small>${view >= 0 ? '</button>' : ''}</li>`).join('')}</ol>`; }
+  function ladder(view) { const at = stage(), cups = SQUAD.cups(); return `<ol class="lad">${SEASON.LEAGUES.map((l, i) => `<li class="${i === at ? 'on' : i > at ? 'no' : ''}"${i === at ? ' aria-current="step"' : ''}>${view >= 0 ? `<button data-lv="${i}" aria-pressed="${i === view}">` : ''}${cups[i] || i < at ? cup(i) : ''}<b>${l.name}</b><small>${i < at || cups[i] ? `★ 우승${cups[i] > 1 ? ' ' + cups[i] : ''}` : i === at ? '도전 중' : '잠김'}</small>${view >= 0 ? '</button>' : ''}</li>`).join('')}${view >= 0 ? `<li class="net${champ() ? ' open' : ''}"><button data-lv="${NET}" aria-pressed="${view === NET}">${champ() ? '' : LOCK}<b>온라인 대회</b><small>${champ() ? '참가 자격 획득 · 업데이트로 열릴 예정' : '모든 리그에서 우승하면 참가 자격'}</small></button></li>` : ''}</ol>`; }
   // 리그가 생기기 전부터 하던 사람에게 한 번만 알린다
   function news() { cover(`<h1>동네에서 <br>프로까지</h1>${ladder()}<p class="tx">${SEASON.LEAGUES[0].open}</p><p>리그에서 우승하면 다음 리그가 열립니다.<br>선수와 등급, 도감은 그대로입니다.</p><button class="go2">감독실로</button>`, run); $('cover').querySelector('.go2').onclick = () => { SQUAD.told(); home(); }; }
   // 결말: 시즌을 돌아보고 같은 선수들과 다음 시즌으로 간다
@@ -319,7 +330,7 @@
     const s = SQUAD.season(), up = s.over === 1 && s.lv < SEASON.LAST, all = s.over === 1 && !up, L = SEASON.league(s), to = SEASON.LEAGUES[s.lv + 1], [title, text] = SEASON.ending(s), [w, l] = s.t.us, top = Object.entries(s.pts).sort((a, b) => b[1] - a[1]).map(([id, n]) => [SQUAD.known(id), n]).find(x => x[0]);
     cover(`<div class="bar"><h3>${L.name}${s.at > 1 ? ` · ${nth(s.at)} 도전` : ''}</h3><span>감독 ${SQUAD.coach()}</span></div><h1>${title}</h1><div class="crew">${SQUAD.starters().map(([, p]) => `<span>${img(p)}<small>${p.name}</small></span>`).join('')}</div><p class="tx">${text}</p>${up ? `${ladder()}<p class="tx nx"><b>${to.name}</b> ${to.open}${s.lv ? '' : '<br><b>자동 진행</b> 이제 경기를 자동으로 맡길 수 있다.'}<br><b>새 영입 장소</b> ${PLACE[SQUAD.MORE[s.lv]][0]}</p>` : ''}
       ${up ? '' : `<div class="rec"><span>정규 경기<b>${w}승 ${l}패</b></span><span>최종 순위<b>${s.over}위</b></span><span>개화<b>${s.bloom}명</b></span><span>새로 온 선수<b>${s.sign}명</b></span><span>가장 많은 관중<b>${s.top}명</b></span><span>최다 득점<b>${top ? `${top[0].name} ${top[1]}점` : '-'}</b></span></div>`}
-      <button class="go2">${up ? `${to.name}${to.name === '도전컵' ? '으로' : '로'}` : all ? '챔피언으로 다음 시즌' : `${L.name} 다시 도전`}</button><p>${up || all ? '선수와 등급은 그대로 이어진다.' : '강등은 없다. 다시 만나는 상대는 조금 약해진다.'}</p>`, run);
+      <button class="go2">${up ? `${to.name}${to.name === '도전컵' ? '으로' : '로'}` : all ? '챔피언으로 다음 시즌' : `${L.name} 다시 도전`}</button><p>${up || all ? `선수와 등급은 그대로 이어진다.${all ? '<br><b>온라인 대회 참가 자격을 얻었다.</b> 나중에 업데이트로 열릴 예정이다.' : ''}` : '강등은 없다. 다시 만나는 상대는 조금 약해진다.'}</p>`, run);
     const e = $('cover'); e.classList.add('end'); SOUND.scene('desk'); if (s.over === 1) { e.classList.add('champ'); SOUND.play('win'); SOUND.play('cheer3'); } e.querySelector('.go2').onclick = () => { SQUAD.nextSeason(); home(); };
   }
   // ---------- 오늘의 훈련 ---------- 대기실 달력에서 하루에 한 번. 하나를 누르면 바로 성장 결과를 본다

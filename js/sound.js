@@ -32,14 +32,15 @@
   }
   // 설정에서 고른 노래를 바로 튼다. 끝나면 그다음 곡으로 이어진다
   function choose(i) { no = i; if (!song) sing(); else change(); G.SOUND.changed?.(); }
+  const hush = () => { for (const s of live) try { s.stop(); } catch {} for (const n in spare) spare[n].pause(); };
   // 계속 나는 소리는 지금 있어야 할 것만 남긴다
   function sync() { if (song || singing()) sing(); for (const n of LOOP) { const a = loops[n]; if (!a) continue; const yes = want.has(n) && !document.hidden && (MUSIC.includes(n) ? on.bgm : on.sfx); if (yes && a.paused && touched) a.play()?.catch(() => {}); else if (!yes && !a.paused) a.pause(); } }
-  document.addEventListener('visibilitychange', sync); addEventListener('pagehide', () => { song?.pause(); for (const n of LOOP) loops[n]?.pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); sync(); }); // 다른 앱으로 가면 나던 효과음도 바로 끊는다 addEventListener('pagehide', () => { song?.pause(); for (const n of LOOP) loops[n]?.pause(); });
   // 장면: 'desk' 경기가 아닐 때(노래), 'match' 경기(관중이 찬 정도 0~1), 없으면 조용히
   function scene(name, fill = 0) {
     if (name === 'match') level = fill < .28 ? 1 : fill < .62 ? 2 : 3; const now = name === 'match' ? ['match', 'crowd' + level] : name ? ['song'] : []; if (now.join() === [...want].join()) return;
     want.clear(); for (const n of now) { want.add(n); if (n !== 'song') load(n); } sync();
   }
-  const set = o => { Object.assign(on, o); if (!on.sfx) { for (const s of live) try { s.stop(); } catch {} for (const n in spare) spare[n].pause(); } sync(); };
+  const set = o => { Object.assign(on, o); if (!on.sfx) hush(); sync(); };
   G.SOUND = { TITLES, choose, changed: null, play, scene, set, on, count, want, loops, buf, cheer: () => play('cheer' + level), aww: () => play('aww' + Math.min(2, level)), ready, song: () => ({ no: no + 1, at: song?.currentTime || 0, len: song?.duration || 0, on: !!song && !song.paused, el: song }), state: () => `${old ? 'audio' : ctx.state}` };
 })(globalThis);

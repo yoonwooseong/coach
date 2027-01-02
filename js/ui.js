@@ -82,7 +82,7 @@
   }
   function cover(html, go) {
     const e = $('cover'); e.hidden = false; e.classList.remove('mg', 'tkp', 'desk', 'blm', 'end', 'champ', 'fin', 'club', 'join', 'first', 'bye'); e.style.background = ''; e.innerHTML = html; enter(e); e.scrollTop = 0; e.querySelector('.go')?.addEventListener('click', go); SCENE.rest(!Q.has('manual'));
-    e.querySelectorAll('[data-go]').forEach(b => { b.onclick = { home: safeHome, hello, manage, scout, book, training, ranks, ending, visit }[b.dataset.go]; }); photos(e);
+    e.querySelectorAll('[data-go]').forEach(b => { b.onclick = { home: safeHome, hello, manage, scout, book, training, ranks, ending, visit, compare: () => compare() }[b.dataset.go]; }); photos(e);
     apply(); for (const k of SWITCH) { const i = e.querySelector('#' + k); if (i) { i.checked = opt[k]; i.onchange = () => { opt[k] = i.checked; save(); apply(); }; } }
   }
   // 사진은 준비되는 대로 채운다
@@ -175,7 +175,7 @@
   function home() {
     if (!SQUAD.coach()) return hello(); if (SQUAD.season().over) return ending(); if (SQUAD.news()) return news(); SOUND.scene('desk');
     const c = SQUAD.scout(), at = k => SQUAD.starters().find(s => s[0] === k)[1], e = $('cover'), gold = SQUAD.all().filter(p => P.grade(p.pot)[0] === 'S').length, by = (a, b) => b.pot - a.pot, done = SQUAD.trained(), them = foe(), v = SQUAD.visit(), news1 = SQUAD.paper(); // v: 찾아온 선수. 이야기를 나누기 전까지 명패 자리에 나온다
-    cover(`<div class="top">${v ? `<button class="knock" data-go="visit"><span class="f">${img(v.p)}</span><span><b>${v.p.name}</b>${v.of ? `이야기 ${v.part}/${v.of}` : '할 말이 있대요'}</span><i aria-hidden="true">…</i></button>` : `<button class="plate${SQUAD.cups()[3] ? ' top1' : ''}" aria-label="우리 팀과 설정"><span><small>${SQUAD.title()}</small><b${SQUAD.coach().length > 5 ? ' class="lg"' : ''}>${SQUAD.coach()}</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19z"/></svg></button>`}${MUTE}<button class="bookb" data-go="book" aria-label="도감 ${SQUAD.count().join('/')}"><b>도감</b>${SQUAD.count().join('/')}</button></div>
+    cover(`<div class="top">${v ? `<button class="knock" data-go="visit"><span class="f">${img(v.p)}</span><span><b>${v.p.name}</b>${v.of ? `이야기 ${v.part}/${v.of}` : '할 말이 있대요'}</span><i aria-hidden="true">…</i></button>` : `<button class="plate${SQUAD.cups()[3] ? ' top1' : ''}" aria-label="우리 팀과 설정"><span><small>${SQUAD.title()}</small><b${SQUAD.coach().length > 5 ? ' class="lg"' : ''}>${SQUAD.coach()}</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19z"/></svg></button>`}${MUTE}<button class="bookb" data-go="book" aria-label="이야기 선수 도감 ${SQUAD.count().join('/')}"><small>이야기 선수</small><b>도감</b>${SQUAD.count().join('/')}</button></div>
       <button class="board2" data-go="manage"><span class="hd"><b class="tag">팀 관리</b>${shelf()}<span>S 이상 <b class="num">${gold}</b>명 · 전력 <b class="num">${power()}</b></span></span>
         <small class="pot6">동그라미는 잠재력 등급 (앞으로 클 수 있는 크기)</small><span class="six">${COURT.map(at).map((p, i) => `<span class="mg6">${disc(p)}<u>${p.no}</u><small>${code(COURT[i])}${p.name}</small></span>`).join('')}</span>
         <span class="sub6"><small>후보</small>${SQUAD.bench().sort(by).map(disc).join('')}<small class="body">몸 상태 <b class="b${SQUAD.form()}">${SQUAD.body()}</b></small></span></button>
@@ -202,7 +202,7 @@
     // 지금 실력과, 능력치가 모두 한계까지 자랐을 때의 실력
     const skillNow = sel && Math.round(P.rate(sel, slot || main(sel))), skillMax = sel && Math.max(skillNow, Math.round(P.limit(sel) * (slot && off(sel, slot) ? .88 : 1)));
     const q = sel && P.play(sel, slot || main(sel)), info = sel ? `<div class="who"><div><b>${sel.name}</b> ${sel.no}번 · ${pos(main(sel))} · ${sel.h}cm<br>${sel.star ? `<em class="tt">${sel.star}</em>` : sel.from}${slot && off(sel, slot) ? ` · <u>${D.posName[slot]} 자리가 낯설어 능력치 −12%</u>` : ''}</div><div class="ptl"><small>잠재력</small>${badge(sel)}</div></div><div class="now">실력 <b class="num">${skillNow}</b> → 최대 <b class="num">${skillMax}</b></div>
-      <dl>${P.KEYS.map(k => `<div><dt>${P.STAT[k]}</dt><dd><i style="width:${Math.min(100, q[k])}%"></i><u style="left:${Math.max(P.limit(sel), sel[k])}%"></u></dd><span>${q[k]}</span></div>`).join('')}</dl>${record(sel)}${skill(sel)}${bond(sel)}<div class="pace">성장 속도 <b>${P.pace(sel)}</b> · 흰 선은 성장 한계${slot ? '' : ' · 후보는 절반 속도'}</div>${slot ? '' : '<button class="out">내보내기</button>'}` : `<p>${note || '선수를 누르면 능력치가 보이고, 이어서 다른 선수를 누르면 자리를 바꿉니다. 미들 두 명은 경기 중에 번갈아 뜁니다.'}</p>`;
+      <dl>${P.KEYS.map(k => `<div><dt>${P.STAT[k]}</dt><dd><i style="width:${Math.min(100, q[k])}%"></i><u style="left:${Math.max(P.limit(sel), sel[k])}%"></u></dd><span>${q[k]}</span></div>`).join('')}</dl>${record(sel)}${skill(sel)}${bond(sel)}<div class="pace">성장 속도 <b>${P.pace(sel)}</b> · 흰 선은 성장 한계${slot ? '' : ' · 후보는 절반 속도'}</div>${slot ? '' : '<button class="out">내보내기</button>'}` : `<p>${note || '선수를 누르면 능력치가 보이고, 이어서 다른 선수를 누르면 자리를 바꿉니다. 미들 두 명은 경기 중에 번갈아 뜁니다.'}</p><button class="cmpb" data-go="compare">능력치 비교</button>`;
     cover(`<div class="bar"><button data-go="home" aria-label="처음으로">뒤로</button><h2>팀 관리</h2><button data-go="hello">유니폼</button><span>전력 <b class="num">${power()}</b></span></div>${sel ? `<div class="swp" role="status"><span><b>${sel.name}</b> <em>⇄</em> 바꿀 선수를 누르세요</span><button id="undo">취소</button></div>` : ''}
       <div class="court">${COURT.map(k => card(at(k), k)).join('')}</div><div class="info" aria-live="polite">${info}</div>
       <div class="bar"><h3>후보 ${SQUAD.bench().length}명</h3><button id="best">추천 편성</button></div><div class="bench">${SQUAD.bench().map(p => card(p)).join('')}</div><button class="go">이대로 경기 시작</button>`, run);
@@ -225,7 +225,7 @@
       <div class="t">${p.star ? `<em class="tt">${p.star}</em>` : ''}${p.star && SQUAD.get(STARS.bond(p.id)?.mate) ? ` <em class="tt lkt">♥ ${SQUAD.get(STARS.bond(p.id).mate).name}의 짝</em>` : ''}<div><b>${p.name}</b> ${pos(p.pos)} · ${p.h}cm<br>${p.from} · 실력 ${Math.round(P.rate(p))} (우리 주전 ${ours(p.pos)})</div>
       <div class="st">${P.KEYS.map(k => `<span class="${key.includes(k) ? 'k' : ''}">${P.STAT[k]}<i>${p[k]}</i></span>`).join('')}</div><div>${SQUAD.gem(p) ? `<q>${p.kept ? '당신을 기다리고 있었다!' : '데려올 때까지 기다려 준다'}</q>` : p.star ? p.story : `첫인상: <q>${HUNCH[p.hunch]}</q>`}</div>
       <div class="two"><button data-eye="${p.id}" ${p.seen || !c.eye ? 'disabled' : ''}>${p.seen ? '확인함' : '감독의 눈'}</button><button class="sg" data-talk="${p.id}" ${p.no1 || !c.sign || full ? 'disabled' : ''}>${p.no1 || (!c.sign && SQUAD.gem(p)) ? (SQUAD.gem(p) ? '내일 다시' : '거절함') : '설득'}</button></div></div></article>`; };
-    cover(`<div class="bar"><button data-go="home">뒤로</button><h2>스카우트</h2><button data-go="book">도감 ${SQUAD.count().join('/')}</button></div>
+    cover(`<div class="bar"><button data-go="home">뒤로</button><h2>스카우트</h2><button data-go="book">이야기 도감 ${SQUAD.count().join('/')}</button></div>
       <p>감독의 눈 <b class="num">${c.eye}</b>번 · 영입 <b class="num">${c.sign}</b>명 남음${c.bonus ? ' (승리 +1)' : ''} · 선수단 ${SQUAD.all().length}/${SQUAD.MAX}</p>
       <div class="tabs">${tabs.map(k => `<button data-place="${k}" aria-pressed="${k === place}">${PLACE[k][0]}${c.list[k].some(p => p.star || SQUAD.gem(p)) ? ' ★' : ''}</button>`).join('')}</div>
       <p aria-live="polite">${note || (full ? '선수단이 가득 찼습니다. 팀 관리에서 후보를 내보내면 영입할 수 있습니다.' : PLACE[place][1] + '. 첫인상은 가끔 틀린다.')}</p>
@@ -240,8 +240,8 @@
     const from = $('cover').classList.contains('desk') ? 'home' : 'scout', b = SQUAD.book(), [n, all] = SQUAD.count(), e = $('cover');
     const sort = l => l.sort((x, y) => P.GRADE.indexOf(P.grade(y.p.pot)) - P.GRADE.indexOf(P.grade(x.p.pot)) || !!y.own - !!x.own || y.p.pot - x.p.pot), star = sort([...b.first.map(p => ({ p, own: true })), ...b.stars]), list = [...star, ...sort(b.more.map(p => ({ p, own: true })))];
     const cell = ({ p, own }, i) => own ? `<button class="bk" data-i="${i}"><span class="f">${img(p)}${badge(p)}</span><b>${p.name}</b><small>${pos(p.main || p.pos)}${SQUAD.get(p.id) ? '' : ' · 떠남'}</small></button>` : `<button class="bk no" data-i="${i}"><span class="f">?${badge(p)}</span><b>???</b><small>${pos(p.pos)}</small></button>`, cells = list.map(cell);
-    cover(`<div class="bar"><button data-go="${from}">뒤로</button><h2>도감</h2></div><div class="bar"><h3>이야기 선수</h3><span><b class="num">${n}</b> / ${all}명</span></div>
-      <div class="bks">${cells.slice(0, star.length).join('')}</div>${b.more.length ? `<div class="bar"><h3>직접 발굴한 선수</h3><span><b class="num">${b.more.length}</b>명</span></div><div class="bks">${cells.slice(star.length).join('')}</div>` : ''}`, run); e.classList.add('mg');
+    cover(`<div class="bar"><button data-go="${from}">뒤로</button><h2>이야기 선수 도감</h2></div><div class="bar"><h3>만난 이야기 선수</h3><span><b class="num">${n}</b> / ${all}명</span></div>
+      <div class="bks">${cells.slice(0, star.length).join('')}</div>${b.more.length ? `<div class="bar"><h3>직접 발굴한 선수</h3><span>도감과 별도 <b class="num">${b.more.length}</b>명</span></div><div class="bks">${cells.slice(star.length).join('')}</div>` : ''}`, run); e.classList.add('mg');
     e.querySelectorAll('.bk').forEach(c => { const { p, own } = list[c.dataset.i]; c.onclick = () => own ? known(p) : pop(`<h3>아직 못 만난 선수 ${badge(p)}</h3><p><em class="tt">${p.star}</em></p><p>${PLACE[STARS.get(p.id).place][0]}에서 만날 수 있다.</p>`); });
     function known(p) {
       const s = STARS.get(p.id), f = STARS.FIRST[p.id], end = TALES.ending(p), k = SKILLS.of(p);
@@ -252,7 +252,7 @@
   // 뒤로가기(안드로이드 단추): 창 닫기 → 경기 멈춤 → 감독실 순서. 더 갈 곳이 없으면 false
   globalThis.BACK = () => {
     const d = $('game').querySelector('.pop2'); if (d) { d.close(); return true; } if ($('cover').hidden && now) { halt(); return true; }
-    const b = $('cover').hidden ? null : $('cover').querySelector('[data-go=home]'); if (b) b.click(); return !!b;
+    const b = $('cover').hidden ? null : $('cover').querySelector('[data-go=home]') || $('cover').querySelector('.bar [data-go]'); if (b) b.click(); return !!b;
   };
   // 작은 창. 바깥이나 닫기를 누르면 닫힌다
   function pop(html, closed) {
@@ -302,8 +302,8 @@
     }; });
   }
   // ---------- 시즌 ---------- 순위표는 경기 뒤에 저절로 나오고, 달력 맨 위를 눌러도 볼 수 있다
-  const standing = (s, head, note) => `<div class="rank"><div class="bar"><h3>${head}</h3><span>${note}</span></div>${SEASON.table(s).map((t, i) => `<div class="rw${t.id === 'us' ? ' us' : ''}${i === 1 ? ' cut' : ''}"><b class="num">${i + 1}</b><i style="background:${t.color}"></i><span>${t.name}</span><span>${t.w}승 ${t.l}패</span></div>`).join('')}</div>`;
-  function ranking() { const s = SQUAD.season(), left = SEASON.league(s).games - s.g; return standing(s, SEASON.league(s).name, s.final ? '결승만 남았다' : left ? `남은 경기 ${left} · 2위까지 결승` : ''); }
+  const standing = (s, head, note, tap) => `<div class="rank"><div class="bar"><h3>${head}</h3><span>${note}</span></div>${SEASON.table(s).map((t, i) => `<${tap ? `button data-t="${t.id}"` : 'div'} class="rw${t.id === 'us' ? ' us' : ''}${i === 1 ? ' cut' : ''}"><b class="num">${i + 1}</b><i style="background:${t.color}"></i><span>${t.name}</span><span>${t.w}승 ${t.l}패</span>${tap ? '</button>' : '</div>'}`).join('')}</div>`;
+  function ranking(tap) { const s = SQUAD.season(), left = SEASON.league(s).games - s.g; return standing(s, SEASON.league(s).name, s.final ? '결승만 남았다' : left ? `남은 경기 ${left} · 2위까지 결승` : '', tap); }
   // 리그 칸을 누르면 아래에 그 리그가 나온다: 지금 리그는 순위, 지난 리그는 그때 결과, 잠긴 리그는 여는 방법
   const stage = () => { const s = SQUAD.season(); return s.over === 1 ? Math.min(SEASON.LAST, s.lv + 1) : s.lv; };
   // 온라인 대회는 아직 없다. 나중에 열릴 자리만 리그 맨 아래에 보여 준다
@@ -318,8 +318,21 @@
   }
   function ranks(view) {
     const s = SQUAD.season(), v = Number.isInteger(view) ? view : s.lv, now = v === s.lv && !(s.over && SQUAD.past(v));
-    cover(`<div class="bar"><button data-go="home">뒤로</button><h2>리그</h2><span>${SQUAD.day()}일차</span></div>${ladder(v)}${now ? `${ranking()}<p>2위 안에 들면 결승에 나가고, 우승하면 다음 리그가 열린다. 강등은 없다.</p>` : result(v)}`, run);
-    $('cover').classList.add('mg'); $('cover').querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => ranks(+b.dataset.lv); });
+    cover(`<div class="bar"><button data-go="home">뒤로</button><h2>리그</h2><span>${SQUAD.day()}일차</span></div>${ladder(v)}${now ? `${ranking(true)}<p>팀을 누르면 선수 능력치를 볼 수 있다. 2위 안에 들면 결승에 나가고, 우승하면 다음 리그가 열린다. 강등은 없다.</p>` : result(v)}`, run);
+    $('cover').classList.add('mg'); $('cover').querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => ranks(+b.dataset.lv); }); $('cover').querySelectorAll('[data-t]').forEach(b => { b.onclick = () => compare(b.dataset.t, '', 'ranks'); });
+  }
+  // ---------- 능력치 비교 ---------- 우리 팀과 상대 팀이 같은 표를 쓴다. 항목을 누르면 높은 순서로 늘어놓는다. 상대는 오늘 만났을 때의 능력치
+  function compare(id = 'us', by = '', from = 'manage', foe = id === 'us' ? SEASON.foe(SQUAD.season()).id : id) {
+    const us = id === 'us', r = SQUAD.rival(RIVALS.LIST.find(t => t.id === foe)), KEY = [...P.KEYS, 'all'], name = { ...P.STAT, all: '실력' };
+    const row = (p, k, tag = '', plus = 0) => { const q = P.play(p, k); return { p, k, tag, on: tag !== '후보', all: Math.round(P.rate(p, k) + plus), ...Object.fromEntries(P.KEYS.map(x => [x, q[x]])) }; };
+    const ours = [...SQUAD.starters().map(([k, p]) => row(p, k, '', SQUAD.linked().includes(p.id) ? STARS.PLUS : 0)), ...SQUAD.bench().map(p => row(p, main(p), '후보'))], them = [...r.players, r.mid].map((p, i) => row(p, p.pos, i < 6 && p.pos === r.ace ? '에이스' : ''));
+    const list = us ? ours : them, top = Object.fromEntries(KEY.map(k => [k, Math.max(...list.map(x => x[k]))])), avg = (l, k) => { const a = l.filter(x => x.on); return Math.round(a.reduce((n, x) => n + x[k], 0) / a.length); };
+    const mean = (t, l, o) => `<tr class="avg"><th scope="row">${t} 평균</th>${KEY.map(k => `<td${o && avg(l, k) > avg(o, k) ? ' class="hi"' : ''}>${avg(l, k)}</td>`).join('')}</tr>`; if (by) list.sort((a, b) => b[by] - a[by]);
+    cover(`<div class="bar"><button data-go="${from}">뒤로</button><h2>능력치 비교</h2></div><div class="two"><button data-t="us" aria-pressed="${us}">우리 팀</button><button data-t="${foe}" aria-pressed="${!us}">${r.name}</button></div>
+      <table class="cmp"><thead><tr><th scope="col">이름</th>${KEY.map(k => `<th scope="col"${by === k ? ' aria-sort="descending"' : ''}><button data-k="${k}">${name[k]}</button></th>`).join('')}</tr></thead>
+      <tbody>${list.map(x => `<tr class="${x.on ? '' : 'sb'}"><th scope="row">${code(x.k)}<span>${x.p.name}</span>${us ? badge(x.p) : ''}${x.tag ? `<small>${x.tag}</small>` : ''}</th>${KEY.map(k => `<td${x[k] === top[k] ? ' class="hi"' : ''}>${x[k]}</td>`).join('')}</tr>`).join('')}</tbody>
+      <tfoot>${us ? mean('선발', ours) : mean('상대', them, ours) + mean('우리', ours, them)}</tfoot></table><p>${us ? '' : r.habit + '. '}항목을 누르면 높은 순서로 바뀐다. 노란 숫자가 가장 높다.</p>`, run);
+    const e = $('cover'); e.classList.add('mg'); e.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => compare(b.dataset.t, by, from, foe); }); e.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => compare(id, by === b.dataset.k ? '' : b.dataset.k, from, foe); });
   }
   // 리그 네 단계가 어디까지 열렸는지. 우승한 곳에는 별이 붙는다
   function ladder(view) { const at = stage(), cups = SQUAD.cups(); return `<ol class="lad">${SEASON.LEAGUES.map((l, i) => `<li class="${i === at ? 'on' : i > at ? 'no' : ''}"${i === at ? ' aria-current="step"' : ''}>${view >= 0 ? `<button data-lv="${i}" aria-pressed="${i === view}">` : ''}${cups[i] || i < at ? cup(i) : ''}<b>${l.name}</b><small>${i < at || cups[i] ? `★ 우승${cups[i] > 1 ? ' ' + cups[i] : ''}` : i === at ? '도전 중' : '잠김'}</small>${view >= 0 ? '</button>' : ''}</li>`).join('')}${view >= 0 ? `<li class="net${champ() ? ' open' : ''}"><button data-lv="${NET}" aria-pressed="${view === NET}">${champ() ? '' : LOCK}<b>온라인 대회</b><small>${champ() ? '참가 자격 획득 · 업데이트로 열릴 예정' : '모든 리그에서 우승하면 참가 자격'}</small></button></li>` : ''}</ol>`; }

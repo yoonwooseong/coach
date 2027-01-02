@@ -3,12 +3,12 @@
   const KEYS = ['sv', 'rc', 'st', 'sp', 'bl'], STAT = { sv: '서브', rc: '리시브', st: '토스', sp: '공격', bl: '블로킹' };
   // 잠재력 등급과 나올 확률(%). 높을수록 드물다. pot 숫자는 등급마다 5점 폭(E 35~39 … SS 95~99)
   const GRADE = ['E', 'E+', 'D', 'D+', 'C', 'C+', 'B', 'B+', 'A', 'A+', 'S', 'S+', 'SS'];
-  const ODDS = [20, 17.8, 15.7, 13.6, 11.8, 9.6, 6.8, 3, 1.1, .4, .14, .045, .015];
+  const ODDS = [20, 17.8, 15.7, 13.6, 11.8, 9.6, 6.8, 3, 1.1, .4, .14, .06, 0]; // SS는 이야기 선수에게만 있다
   const grade = pot => GRADE[Math.max(0, Math.min(12, Math.floor((pot - 35) / 5)))];
   // 학교에는 원석이 조금 더 많고, 프로에서 나온 선수는 이미 다 자란 편이다. 어디서든 높을수록 드물다
   // 우승하면 열리는 곳: uni 대학 리그, free 프로 방출, abroad 해외(등급이 가장 높지만 설득이 어렵다)
   const LUCK = { school: 1.08, work: 1, pro: .9, uni: 1.05, free: .86, abroad: 1.2 }, odds = from => { const w = ODDS.map((x, i) => x * (LUCK[from] || 1) ** i), s = w.reduce((a, b) => a + b); return w.map(x => x / s * 100); };
-  function rollPot(R, from) { const o = odds(from); let t = R() * 100, i = 0; while (i < 12 && (t -= o[i]) > 0) i++; return 35 + i * 5 + Math.floor(R() * 5); }
+  function rollPot(R, from) { const o = odds(from); let t = R() * 100, i = 0; while (i < 11 && (t -= o[i]) > 0) i++; return 35 + i * 5 + Math.floor(R() * 5); }
   // 자리마다 중요한 능력치. 전력 점수와 추천 편성에 쓴다
   const NEED = { S: { st: .6, rc: .1, sv: .15, bl: .15 }, OH: { sp: .5, rc: .3, sv: .2 }, OH2: { rc: .45, sp: .35, sv: .2 }, MB: { bl: .5, sp: .4, sv: .1 }, OP: { sp: .6, bl: .2, sv: .2 }, L: { rc: .85, st: .15 } };
   const BASE = { S: [52, 49, 63, 38, 45], OH: [55, 52, 41, 60, 48], OH2: [56, 57, 43, 56, 46], MB: [42, 33, 34, 59, 63], OP: [60, 41, 37, 62, 55], L: [40, 64, 45, 20, 20] };

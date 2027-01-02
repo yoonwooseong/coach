@@ -9,7 +9,7 @@
   const CARD = [62, 67, 67, 72, 77, 82], LOW = 84;
   function draft(R, rivals) {
     const r0 = R(), n = r0 < .01 ? 2 : r0 < .1 ? 1 : 0, out = [], big = [], copy = ({ want, ask, place, ...p }) => ({ ...p, look: { ...p.look } });
-    for (let i = 0; i < n; i++) { const r = R(), v = G.STARS.get(r < .35 ? 'h2' : G.STARS.RARE); if (r < .43 && !out.some(p => p.id === v.id)) out.push(copy(v)); else { const q = R(); big.push(q < .05 ? 97 : q < .22 ? 92 : 87); } }
+    for (let i = 0; i < n; i++) { const r = R(), v = G.STARS.get(r < .35 ? 'h2' : G.STARS.RARE); if (r < .43 && !out.some(p => p.id === v.id)) out.push(copy(v)); else { big.push(R() < .22 ? 92 : 87); } }
     for (const p of G.STARS.OLD) if (p.pot <= LOW && R() < .3 && !out.some(q => q.pos === p.pos) && KIND.length - out.length > big.length) out.push(copy(p));
     const cards = CARD.slice(); for (const p of out) { const i = cards.indexOf(p.pot); if (i >= 0) cards.splice(i, 1); } while (cards.length > KIND.length - out.length - big.length) cards.splice(Math.floor(R() * (cards.length - 1)), 1); // 가장 좋은 카드는 남긴다
     const hand = [...big, ...cards].sort(() => R() - .5);
@@ -69,7 +69,7 @@
   function add(p) { if (S.players.length >= MAX) return false; S.players.push(p); G.SKILLS.deal(S.players); save(); return true; }
   // 오늘의 상대. 세기는 훈련 뒤의 우리 팀을 보고 정한다
   const season = () => S.season, title = () => G.SEASON.title(S.season.lv, cups()[3] > 0);
-  const rival = () => G.CLUB.away(G.RIVALS.make(G.SEASON.foe(S.season), { day: S.week || 1, lap: G.SEASON.hard(S.season), us: raw(), skills: starters().filter(([, p]) => G.SKILLS.of(p).open).length - 1, slump: S.slump, final: !!S.season.final })); // 스킬이 처음부터 열린 한 명은 뺀다. 인연으로 오른 몫은 상대가 따라오지 않는다
+  const rival = (t = G.SEASON.foe(S.season)) => G.CLUB.away(G.RIVALS.make(t, { day: S.week || 1, lap: G.SEASON.hard(S.season), us: raw(), skills: starters().filter(([, p]) => G.SKILLS.of(p).open).length - 1, slump: S.slump, final: !!S.season.final })); // 스킬이 처음부터 열린 한 명은 뺀다. 인연으로 오른 몫은 상대가 따라오지 않는다
   const crowd = () => G.SEASON.crowd(S.season, S.fan || 0), nextSeason = () => { if (S.season.over) { S.season = G.SEASON.next(S.season); save(); } };
   // news: 옛 저장에서 넘어와 리그를 아직 소개하지 않았는지. cups: 리그마다 우승한 횟수
   const news = () => !!S.news, told = () => { delete S.news; save(); }, cups = () => G.SEASON.LEAGUES.map((_, i) => S.cups?.[i] || 0);

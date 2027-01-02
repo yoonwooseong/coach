@@ -301,3 +301,12 @@ button{transition:scale .09s ease-out,filter .09s}button.dn{scale:.94;filter:bri
 #del{grid-column:1/-1}#del[hidden]{display:none}#cover.bye{justify-content:center;text-align:center}
 .plate.top1{background:linear-gradient(#fff6c4,#ffd23f 45%,#e8a20c);box-shadow:0 5px 0 #a86a00,0 0 18px #ffd23f99}
 .plate span{display:grid;justify-items:center;line-height:1.1}.plate small{font-size:12px;font-weight:700}.plate b.lg{font-size:clamp(16px,4.8vw,20px)}
+/* 팀 관리에서 바꿀 수 있는 선수 표시, 노래 고르기 */
+.chg{position:absolute;left:0;right:0;bottom:0;padding:3px 0;background:#10292ee6;color:#fff;font-size:14px;font-weight:700;line-height:1.3}.chg.up{background:#0b7a3b}.chg i{font-style:normal}.chg.dn i{color:#ff9d9d}.chg.me{background:var(--sun);color:#10292e}
+.swp{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:10px;background:var(--sun);color:#10292e;font-size:15px;line-height:1.35;word-break:keep-all;box-shadow:0 4px 10px #0005}.swp span{flex:1}.swp em{font-style:normal;font-weight:700;white-space:nowrap}.swp button{min-height:44px;padding:0 14px;border-radius:9px;background:#10292e;color:#fff;font-weight:700;font-size:15px}
+@media (orientation:landscape) and (max-height:560px){.chg{padding:0;font-size:12px}.swp{padding:3px 4px 3px 12px}}
+.sgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sgs h3,.sgs p{grid-column:1/-1;margin:0}.sgs h3{font:20px/1.1 var(--big);font-weight:400}.sgs button{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border-radius:10px;background:#0004;font-weight:700;font-size:15px;text-align:left}.sgs i{flex:none;border:6px solid transparent;border-left:10px solid currentColor;border-right:0}.sgs button[aria-pressed=true]{background:var(--sun);color:#10292e}
+@media (orientation:landscape) and (max-height:560px){#cover.club>.sgs{grid-column:1/-1;grid-template-columns:repeat(3,1fr);grid-auto-flow:row}.sgs button:nth-of-type(odd){order:1}.sgs button:nth-of-type(even){order:2}}
+/* 등급은 잠재력, 숫자는 실력 */
+.pot6{display:block;font-size:13px;text-align:center;opacity:.9}.ptl{position:absolute;top:0;right:0;text-align:center}.ptl small{display:block;font-size:12px;margin-bottom:3px}.who .ptl .g{position:static;display:inline-block}.now{margin-top:6px;font-size:15px}.now .num{font-size:20px;color:var(--sun)}
+@media (orientation:landscape) and (max-height:325px){.pot6{font-size:11px;line-height:1}.desk .six{padding-top:5px}}

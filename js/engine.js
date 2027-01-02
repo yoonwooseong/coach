@@ -26,7 +26,7 @@
   function* match(home, away, opt) {
     const R = rng(opt.seed), to = opt.to || 6, T = [{ ...home, players: home.players.slice() }, away];
     const Y = away.style || {}; // 상대 팀의 버릇(rivals.js)
-    const M = { score: [0, 0], serve: R() < .5 ? 0 : 1, mom: 0, eye: 3, turn: [0, 0], hist: { left: 0, mid: 0, right: 0, back: 0 }, miss: {}, mod: {}, asked: [], dump: 0, used: {} };
+    const M = { score: [0, 0], serve: R() < .5 ? 0 : 1, mom: 0, eye: 3, turn: [0, 0], hist: { left: 0, mid: 0, right: 0, back: 0 }, miss: {}, mod: {}, asked: [], dump: 0, zero: 0, used: {} };
     let focus = false; // 감독의 눈을 쓴 직후의 공격·수비는 집중 보너스를 받는다
     const by = (s, pos) => T[s].players.find(p => p.pos === pos);
     // 기세: 연속 득점한 팀의 능력치를 조금 올린다
@@ -108,7 +108,7 @@
         yield { t: 'receive', side: a, who: digger, grade: g, sup: saved }; saved = false;
         const open = LANES.filter(l => l !== 'mid' || (g !== 'C' && !noMid)); noMid = false;
         const sq = clamp(q * .55 + val(a, setter, 'st') / 170 + (R() - .5) * .15, 0, 1);
-        let lane, shot, blk, cover, aim = false, star = null, use = ''; // use: 이번 공격에 쓴 스킬 종류
+        let lane, shot, blk, cover, aim = false, star = null, zero = false, use = ''; // use: 이번 공격에 쓴 스킬 종류
         if (a === 0) {
           const H = M.hist;
           blk = wpick({ left: 2 + H.left, mid: g === 'C' ? .5 : 1.6 + H.mid, right: 1.8 + H.right });
@@ -117,7 +117,7 @@
             hint: `상대 블로커가 ${J(D.lane[h], '을', '를')} 의식하는 것 같다`, truth: `상대 블로커는 ${J(D.lane[blk], '으로', '로')} 뛴다!`,
             options: LANES.map(l => { const p = by(0, HITTER[l]);
               return { id: l, who: p, num: p.sp, tag: l === 'mid' ? '속공' : D.lane[l], name: p.name, sub: `${D.lane[l]}${l === 'mid' ? ' 속공' : l === 'back' ? ' 공격' : ''} · 공격 ${p.sp}`,
-                off: !open.includes(l), offWhy: '리시브가 흔들려 속공 불가' }; }).concat(small(star, g !== 'C' && setter.pos === 'S' ? { id: 'dump', name: '2단 공격', sub: `${J(setter.name, '이', '가')} 바로 넘긴다` } : null)) });
+                off: !open.includes(l), offWhy: '리시브가 흔들려 속공 불가' }; }).concat(small(star, g === 'A' && setter.pos === 'S' && by(0, 'OP').zero && M.zero < 2 ? { id: 'zero', name: '제로 라이트 백어택', sub: `${by(0, 'OP').name}, 블록보다 먼저` } : g !== 'C' && setter.pos === 'S' ? { id: 'dump', name: '2단 공격', sub: `${J(setter.name, '이', '가')} 바로 넘긴다` } : null)) });
           if (lane === 'skill' && star.skill.type === 'sneak') {
             // 기습: 거의 그대로 떨어지고, 받아내더라도 상대 공격이 흐트러진다
             yield cast(star); const ok = R() < .86; digger = by(1, ['OH2', 'L', 'OP'][Math.floor(R() * 3)]); yield { t: 'dump', side: 0, who: setter, res: ok ? 'kill' : 'dig', digger, skill: 'sneak' };
@@ -133,6 +133,7 @@
             if (res === 'kill') return { side: 0, why: '2단 공격', who: setter };
             q = clamp(.35 + R() * .5, 0, 1); a = 1; continue;
           }
+          if (lane === 'zero') { zero = true; M.zero++; lane = 'right'; } // 오른쪽 뒷줄에서 블록이 오기 전에 때린다
           for (const l of LANES) H[l] = H[l] * .75 + (l === lane ? 1.3 : 0);
         } else {
           lane = wpick(Object.fromEntries(open.map(l => [l, Math.max(4, by(1, HITTER[l]).sp - T[1].players.reduce((n, p) => n + p.sp, 0) / 6 + 4 + (l === 'mid' && g === 'A' ? 8 : 0)) * (Y.lane?.[l] || 1)])));
@@ -148,13 +149,13 @@
         }
         const hit = by(a, HITTER[lane]);
         const pull = blk === 'pull';
-        let n = FREE[use] || blk === 'dig' ? 0 : use === 'wall' ? 2 : pull ? (lane === 'mid' ? 1 : 2) : blk === lane ? 2 : lane === 'mid' ? (g === 'A' ? 0 : 1) : lane === 'back' ? (blk === 'mid' ? 2 : 0) : (R() < .6 ? 1 : 0);
-        yield { t: 'set', side: a, who: setter, hitter: hit, lane, n, blk, pull };
+        let n = FREE[use] || blk === 'dig' ? 0 : zero ? +(blk === 'right') : use === 'wall' ? 2 : pull ? (lane === 'mid' ? 1 : 2) : blk === lane ? 2 : lane === 'mid' ? (g === 'A' ? 0 : 1) : lane === 'back' ? (blk === 'mid' ? 2 : 0) : (R() < .6 ? 1 : 0);
+        yield { t: 'set', side: a, who: setter, hitter: hit, lane, n, blk, pull, zero };
 
         cover = wpick({ cross: 3, line: 2, front: 1.6 });
         if (a === 0) {
           const h = guess(cover, ['cross', 'line', 'front'], .45); star = use ? null : skilled(n ? ['smash', 'feather', 'wipe'] : ['smash', 'feather'], hit); // 한 공격에 스킬은 하나
-          shot = yield* ask({ kind: 'shot', title: `${hit.name}, 어떻게 때릴까?`, who: hit, lane, n,
+          shot = yield* ask({ kind: 'shot', title: `${hit.name}, 어떻게 때릴까?`, who: hit, lane, n, zero,
             hint: `블록 ${n}명 · 수비가 ${D.cover[h]} 쪽에 몰린 듯하다`, truth: `블록 ${n}명 · 수비는 ${J(D.cover[cover], '을', '를')} 지킨다!`, options: [
               { id: 'cross', name: '대각선 강타', sub: '안정적인 정면 승부' }, { id: 'line', name: '직선 강타', sub: '날카롭지만 범실 위험' },
               { id: 'tool', name: '블록 쳐내기', sub: '블록이 많을수록 유리', off: n === 0, offWhy: '블록이 없다' },
@@ -164,7 +165,7 @@
         } else shot = aim && n ? 'tool' : wpick({ cross: 4, line: 2.5, tool: n * .2, tip: Y.tip ?? 1.3 });
         if (shot === 'recycle') {
           // 블록에 살짝 맞혀 되받고 다시 공격한다. 가끔은 그대로 떨어진다
-          const ok = R() < .86; yield { t: 'attack', side: 0, who: hit, lane, shot, shotName: SHOT[shot].name, n, res: ok ? 'cover' : 'block', digger: by(0, 'L'), blocker: by(1, 'MB') };
+          const ok = R() < .86; yield { t: 'attack', side: 0, who: hit, lane, shot, shotName: SHOT[shot].name, n, zero, res: ok ? 'cover' : 'block', digger: by(0, 'L'), blocker: by(1, 'MB') };
           if (!ok) return { side: 1, why: '블로킹', who: by(1, 'MB'), blame: hit };
           q = .5 + R() * .4; digger = by(0, 'L'); continue;
         }
@@ -172,13 +173,13 @@
         if (pull && shot === 'tool' && R() < .92) { yield { t: 'attack', side: 1, who: hit, lane, shot, shotName: '손 뺐다!', n, res: 'out', pull, digger: by(0, 'L'), blocker: by(0, 'MB') }; return { side: 0, why: '손 빼기', who: by(0, 'MB') }; }
         if (pull) n = 0;
 
-        const S = SHOT[shot], sp = val(a, hit, 'sp'), mb = by(d, 'MB');
+        const S = SHOT[shot], sp = val(a, hit, 'sp'), mb = by(d, zero ? 'OP' : 'MB'); // 제로는 미들이 따라오지 못하고 옆 블로커만 뜬다
         const lands = { cross: { left: 'OH2', mid: 'OH', right: 'OH', back: 'OH' }, line: { left: 'L', mid: 'L', right: 'OH2', back: 'L' } };
         digger = by(d, shot === 'tip' ? 'S' : shot === 'tool' ? 'L' : lands[shot][lane]);
         if (use === 'guard') digger = star; // 스킬을 쓴 선수가 직접 받는다
         const guard = (blk === 'dig' ? .25 : 0) + (focus && a === 1 ? .15 : 0);
         const up = a === 0 ? lift + (FREE[use] || 0) : 0; if (a === 0) lift = lift * .7;
-        const sure = SURE.includes(use), pe = sure ? .01 : (S.err + (1 - sq) * .07) * (up ? .4 : 1);
+        const sure = SURE.includes(use), pe = sure ? .01 : (S.err + (zero ? .03 : 0) + (1 - sq) * .07) * (up ? .4 : 1);
         // 블로킹은 미들과 그쪽 옆 블로커가 함께 만든다. 못 막아도 손에 맞아 공격이 약해진다
         const side = by(d, lane === 'left' ? 'OH' : 'OP'), wall = val(d, mb, 'bl') * .65 + side.bl * .35 - 58;
         const pb = sure || n === 0 ? 0 : use === 'wall' ? clamp(.6 + wall / 200, .55, .75) : clamp(S.blk * n / 1.4 + (wall + 60 - sp) / 110, .01, .45) * (up ? .4 : 1) + (a === 1 && n === 2 ? .25 : 0); // 감독이 방향을 맞히면 크게 오른다
@@ -189,7 +190,7 @@
         else pk = .5 + (sp - val(d, digger, 'rc')) / 160 + (1 - n) * .11 + (sq - .6) * .35 + (right ? -.24 : .1) + (shot === 'line' ? .05 : 0) - (lane === 'back' ? .05 : 0) - guard;
         pk += (val(a, setter, 'st') - 62) / 200 - (shot === 'tip' ? 0 : wall * n / 220); // 토스가 좋으면 모든 공격이 더 잘 통한다
         if (focus && a === 0) pk += .18;
-        if (a === 0) pk += up; if (use === 'wall') pk -= .3; // 벽에 걸린 공은 못 막아도 힘이 빠진다
+        if (zero) pk += .08; if (a === 0) pk += up; if (use === 'wall') pk -= .3; // 벽에 걸린 공은 못 막아도 힘이 빠진다
         if (a === 1) pk += .18; // 슈퍼 디그로 살리는 만큼 상대 공격이 더 잘 통한다
         pk = sure ? clamp(.84 + (sp - 65) / 200, .8, .95) : clamp(pk, .05, .95);
         const x = R();
@@ -199,12 +200,12 @@
         const sup = res === 'kill' && a === 1 && (use === 'guard' || R() < clamp(.13 + (digger.rc - 50) / 200 + (blk === 'dig' ? .06 : 0), .06, .3));
         if (sup) res = 'dig';
         const mine = sure || use === 'quick' || use === 'pipe'; // 때리는 사람이 쓴 스킬
-        yield { t: 'attack', side: a, who: hit, lane, shot, shotName: mine ? hit.skill.name : S.name, n, res, sup, skill: use, digger, blocker: mb,
+        yield { t: 'attack', side: a, who: hit, lane, shot, shotName: mine ? hit.skill.name : zero ? '제로 백어택' : S.name, n, res, sup, zero, skill: use, digger, blocker: mb,
           focus: a === 0 && !use && (focus || M.mom >= 3 || M.score[0] >= to - 1) };
         focus = false;
         if (res === 'out') return { side: d, why: '공격 범실', who: hit, blame: a === 0 ? hit : null };
         if (res === 'block') return { side: d, why: use === 'wall' ? mb.skill.name : '블로킹', who: mb, blame: a === 0 ? hit : null };
-        if (res === 'kill') return { side: a, why: mine ? hit.skill.name : S.name, who: hit, blame: a === 1 ? digger : null };
+        if (res === 'kill') return { side: a, why: mine ? hit.skill.name : zero ? '제로 백어택' : S.name, who: hit, blame: a === 1 ? digger : null };
         if (res === 'cover') { q = .2 + R() * .35; digger = by(a, 'L'); }
         else { if (use === 'guard' || use === 'wall') lift = .35; if (mine || use === 'magic') lift = .2; q = use === 'guard' ? .85 + R() * .15 : use === 'wall' ? .7 + R() * .3 : sup ? .15 + R() * .35 : clamp(.2 + R() * .55 + (digger.rc - 50) / 150 + guard, 0, 1); saved = sup; a = d; }
       }

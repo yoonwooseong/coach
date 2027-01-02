@@ -7,8 +7,8 @@
   const ball = (x, y) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#ffd23f" stroke="#10292e" stroke-width="1.4"/>`, hot = '#d3123c';
   const arrow = (d, x, y, a, dash = '') => `<path d="${d}" fill="none" stroke="${hot}" stroke-width="3" stroke-linecap="round" ${dash && `stroke-dasharray="${dash}"`}/><path d="M-4.5 4.5 0-3.5 4.5 4.5z" fill="${hot}" transform="translate(${x} ${y}) rotate(${a})"/>`;
   const way = (x, y, tx, ty, dash) => arrow(`M${x} ${y}L${tx} ${ty}`, tx, ty, Math.atan2(tx - x, y - ty) * 180 / Math.PI, dash);
-  function shot(id, lane, n) {
-    const x = X[lane], y = lane === 'back' ? 37 : 32, s = lane === 'left' ? 1 : -1, hands = Array.from({ length: n }, (_, i) => `<rect x="${x - 2.5 + (i - (n - 1) / 2) * 6}" y="21" width="5" height="5" rx="1.5" fill="#2f7de1" stroke="#fff"/>`).join('');
+  function shot(id, lane, n, deep) {
+    const x = X[lane], y = lane === 'back' || deep ? 37 : 32, s = lane === 'left' ? 1 : -1, hands = Array.from({ length: n }, (_, i) => `<rect x="${x - 2.5 + (i - (n - 1) / 2) * 6}" y="21" width="5" height="5" rx="1.5" fill="#2f7de1" stroke="#fff"/>`).join('');
     const to = { cross: [x + s * (lane === 'left' || lane === 'right' ? 20 : 10), 9], line: [x + (lane === 'back' ? 3 : 0), 8], tip: [x + s * 3, 20] }[id];
     return court(hands + (to ? way(x, y, ...to, id === 'tip' ? '1 5' : '') : id === 'tool' ? `${arrow(`M${x} ${y}V24L${x < 20 ? 3 : 37} 13`, x < 20 ? 3 : 37, 13, x < 20 ? -45 : 45)}` : '') + ball(x, y));
   }
@@ -27,7 +27,7 @@
     if (c.kind === 'sub') return `${face(o.who)}${text()}`;
     if (c.kind === 'zone') { const weak = Math.min(...c.options.map(q => q.num)) === o.num; return `${weak ? '<em class="wk">약점</em>' : ''}<u>${o.name}</u><strong>${o.num}</strong><span>${o.who.name} 리시브</span>`; }
     if (c.kind === 'block' && o.id !== 'dig') return `${hands}${text()}`;
-    if (c.kind === 'shot') return `${shot(o.id, c.lane, c.n)}<div>${text()}</div>`;
+    if (c.kind === 'shot') return `${shot(o.id, c.lane, c.n, c.zero)}<div>${text()}</div>`;
     return ICON[o.id] ? `${ICON[o.id]}<div>${text()}</div>` : text();
   }
   G.CHOICE = { KIND, body };

@@ -1,6 +1,6 @@
 // 3D 선수: 관절 자세(P), 자세 섞기, 모델 만들기
 import { THREE, V, lerp, clamp, ease, scene, ball } from './gym3d.js';
-import { hairGeo, faceGeo } from './hair3d.js';
+import { hairGeo, faceGeo, dyeGeo } from './hair3d.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 
@@ -112,11 +112,47 @@ const makeup = tx => picture(tx, tx.image.width, tx.image.height, (g, c) => {
   g.fillStyle = '#ec9f94'; g.beginPath(); g.moveTo(446, 757); g.quadraticCurveTo(500, 798, 554, 757); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(500, 769, 20, 4, 0, 0, 7); g.fill();
   g.strokeStyle = '#a8524c'; g.lineWidth = 4; g.beginPath(); g.moveTo(440, 754); g.quadraticCurveTo(470, 760, 500, 757); g.quadraticCurveTo(530, 760, 560, 754); g.stroke();
 });
+// ---------- A 이상의 디테일(looks.js detail) ----------
+// 감독의 눈으로 보기 전의 후보(team 2)는 숨긴다. 얼굴만 보고 등급을 알면 안 된다
+const detailOf = (p, team) => team === 2 && !p.seen ? null : globalThis.LOOKS.detail(p), sigOf = d => d ? Object.values(d).join('') : '';
+// 얼굴 그림: 눈두덩, 쌍꺼풀, 속눈썹 꼬리, 콧등 빛, 입술, 점. 좌표는 그림 너비를 1000으로 본다. 바탕은 볼터치까지 그린 그림
+const adorn = (tx, d, clear) => picture(tx, 768, 768, (g, c) => {
+  g.drawImage(tx.image, 0, 0, c.width, c.height); g.scale(c.width / 1000, c.width / 1000); g.lineCap = 'round'; const dot = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  for (const s of [-1, 1]) {
+    g.save(); g.translate(500, 0); g.scale(s, 1); g.save(); g.globalCompositeOperation = 'multiply'; g.translate(166, 520); g.scale(1, .42); const q = g.createRadialGradient(0, 0, 20, 0, 0, 82); q.addColorStop(0, d.shade); q.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = .45 + d.tier * .1; g.fillStyle = q; g.fillRect(-90, -90, 180, 180); g.restore();
+    if (!clear) { g.strokeStyle = 'rgba(140,78,62,.7)'; g.lineWidth = 3.6; g.beginPath(); g.moveTo(110, 511); g.quadraticCurveTo(160, 482, 218, 512); g.stroke(); }
+    g.fillStyle = '#2a1512'; for (const [x, y, l] of d.tier > 1 ? [[208, 531, 30], [200, 521, 24]] : [[208, 530, 25]]) { g.beginPath(); g.moveTo(x - 6, y - 5); g.quadraticCurveTo(x + l * .6, y - 3, x + l, y - l * .62); g.quadraticCurveTo(x + l * .6, y + 5, x - 4, y + 7); g.fill(); } g.restore();
+  }
+  if (!clear) {
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(500, 640, 5, 11, 0, 0, 7); g.fill();
+    g.globalAlpha = .75; g.fillStyle = d.lip; g.beginPath(); g.moveTo(456, 757); g.quadraticCurveTo(482, 745, 500, 749); g.quadraticCurveTo(518, 745, 544, 757); g.quadraticCurveTo(500, 788, 456, 757); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(500, 768, 13, 3, 0, 0, 7); g.fill(); g.strokeStyle = '#a8524c'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(442, 755); g.quadraticCurveTo(500, 761, 558, 755); g.stroke();
+  }
+  const mole = '#5a3028'; if (d.mark === 'eye') dot(694, 604, 5.5, mole); if (d.mark === 'eye2') { dot(690, 602, 5.5, mole); dot(706, 617, 4.2, mole); } if (d.mark === 'mouth') dot(572, 782, 5.5, mole);
+  if (d.mark === 'freckle') for (const [x, y, r] of [[418, 636, 4], [396, 652, 5], [372, 640, 4], [350, 660, 4.5], [404, 674, 4], [470, 634, 3.5], [530, 636, 3.5], [582, 638, 4], [604, 654, 5], [628, 641, 4], [650, 662, 4.5], [596, 675, 4]]) dot(x, y, r, 'rgba(176,104,72,.7)');
+  if (d.mark === 'tape') { g.save(); g.translate(650, 668); g.rotate(.3); g.fillStyle = '#ffe9c6'; g.strokeStyle = '#c08a5c'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(-40, -13, 80, 26, 12); g.fill(); g.stroke(); g.fillStyle = '#ffffff'; g.fillRect(-15, -12, 30, 24); for (const x of [-30, -23, 23, 30]) dot(x, 0, 2, '#c08a5c'); g.restore(); }
+});
+// 눈동자 그림: 무채색 눈동자(base)에 색을 입히고 아래쪽에 둘째 색, 동공 둘레에 무늬를 그린다. 색이 이미 들어 있으므로 재질은 흰색
+const iris = (base, d, eye) => picture(base, 1024, 512, (g, c) => {
+  g.drawImage(base.image, 0, 0, 1024, 512); g.globalCompositeOperation = 'multiply'; g.fillStyle = eye; g.fillRect(0, 0, 1024, 512);
+  for (const X of [259, 763]) {
+    g.save(); g.translate(X, 260); g.scale(1, 1.16); g.beginPath(); g.arc(0, 0, 103, 0, 7); g.clip(); g.globalCompositeOperation = 'screen';
+    const q = g.createRadialGradient(0, 62, 6, 0, 46, 98); q.addColorStop(0, d.eye2); q.addColorStop(.55, d.eye2 + '88'); q.addColorStop(1, d.eye2 + '00'); g.fillStyle = q; g.globalAlpha = .6 + d.tier * .1; g.fillRect(-110, -60, 220, 180); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = g.strokeStyle = d.eye2; g.lineCap = 'round';
+    const spin = (n, f) => { for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * Math.PI * 2); f(i); g.restore(); } };
+    if (d.iris === 'ray') { g.globalAlpha = .8; g.lineWidth = 5; spin(14, i => { g.beginPath(); g.moveTo(0, 46); g.lineTo(0, i % 2 ? 66 : 82); g.stroke(); }); }
+    if (d.iris === 'petal') { g.globalAlpha = .7; spin(6, () => { g.beginPath(); g.ellipse(0, 60, 13, 22, 0, 0, 7); g.fill(); }); }
+    if (d.iris === 'ring') { g.globalAlpha = .85; for (const [r, w] of [[52, 6], [74, 4]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); } }
+    if (d.iris === 'clock') { g.globalAlpha = .9; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 78, 0, 7); g.stroke(); spin(12, i => { g.lineWidth = i % 3 ? 4 : 8; g.beginPath(); g.moveTo(0, 60); g.lineTo(0, 74); g.stroke(); }); }
+    if (d.iris === 'star') { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 21 : 48, t = i * Math.PI / 5; g.lineTo(Math.sin(t) * r, -Math.cos(t) * r); } g.closePath(); g.fill(); }
+    if (d.tier > 2) { g.globalAlpha = .95; g.strokeStyle = '#ffd766'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 88, .25, Math.PI - .25); g.stroke(); }
+    g.globalAlpha = .95; g.fillStyle = '#fff'; for (const [x, y, r] of d.tier > 1 ? [[46, 50, 11], [-50, 38, 7], [30, 70, 5]] : [[44, 52, 9]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.restore();
+  }
+});
 const tieGeo = new THREE.TorusGeometry(1, .38, 6, 12);
 // 만들기만 하고 actors에는 넣지 않는다. 버릴 때는 dropActor
 async function makeActor(data, i, team, player) {
   await document.fonts?.load('40px "Black Han Sans"', player.name + player.no).catch(() => {});
-  const L = new GLTFLoader(); L.register(p => new VRMLoaderPlugin(p)); const K = globalThis.LOOKS, look = player.look, kit = kitOf(player, team), worn = wearOf(player, team);
+  const L = new GLTFLoader(); L.register(p => new VRMLoaderPlugin(p)); const K = globalThis.LOOKS, look = player.look, kit = kitOf(player, team), worn = wearOf(player, team), det = detailOf(player, team), own = det ? 'own' + sigOf(det) + look.face + look.eye : '';
   const vrm = (await L.parseAsync(data.slice(0), '')).userData.vrm; VRMUtils.removeUnnecessaryVertices(vrm.scene); VRMUtils.combineSkeletons(vrm.scene);
   const root = new THREE.Group(); root.add(vrm.scene); root.rotation.y = team ? Math.PI : 0; root.updateMatrixWorld(true);
   const tint = (m, c, s = c) => { m.color?.set(c); m.shadeColorFactor?.set(s); }, dim = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(); let ties = [], chains = null;
@@ -126,22 +162,24 @@ async function makeActor(data, i, team, player) {
     const hair = /^Hair_/.test(name), id = 'geo' + n.name + (hair ? look.hair + look.bangs : face ? look.face : ''), old = n.geometry;
     shared['src' + n.name] ??= old; const src = shared['src' + n.name];
     if (!shared[id]) { n.geometry = src; const near = hair ? hairGeo(n, look.hair, look.bangs) : face ? faceGeo(src, K.FACE[look.face], /Brow/.test(name) ? 'brow' : /Iris|Highlight/.test(name) ? 'iris' : '') : src; shared[id] = { near, far: farGeo(near, face ? .012 : hair ? .022 : .025, /HAIR/.test(name) ? 0 : 6) }; }
-    if (old !== src) old.dispose(); n.geometry = shared[id].near; (vrm.parts ??= []).push({ n, ...shared[id], tiny: TINY.test(name) });
-    if (hair) ({ ties, chains } = shared[id].near.userData);
+    let shape = shared[id]; if (hair && det) { const near = shape.near; shape = shared[id + det.dye + det.hair2 + det.tier + look.color] ??= (g => ({ near: g, far: farGeo(g, .022, 0) }))(dyeGeo(near, K.COLOR[look.color], det)); for (const m of mats) if (!m.isOutline) { m.vertexColors = true; m.ignoreVertexColor = false; m.needsUpdate = true; } }
+    if (old !== src) old.dispose(); n.geometry = shape.near; (vrm.parts ??= []).push({ n, ...shape, tiny: TINY.test(name) });
+    if (hair) ({ ties, chains } = shape.near.userData);
     if (face && n.morphTargetDictionary) for (const k in K.MOOD[look.mood]) n.morphTargetInfluences[n.morphTargetDictionary[k]] = K.MOOD[look.mood][k];
     for (const m of mats) {
       if (m.isOutline) (vrm.lines ??= []).push(m); const wear = /Tops/.test(m.name) ? worn : '', plain = /HAIR|Brow/.test(m.name) ? 1 : /Iris/.test(m.name) ? 2 : 0;
       for (const key of ['map', 'normalMap', 'shadeMultiplyTexture', 'emissiveMap', 'matcapTexture', 'rimMultiplyTexture', 'outlineWidthMultiplyTexture', 'shadingShiftTexture', 'uvAnimationMaskTexture']) {
         const tx = m[key]; if (!tx) continue; const pic = key === 'map' || key === 'shadeMultiplyTexture', id = m.name.replace(/ \(Outline\)/, '') + (pic ? 'pic' + wear : key) + (pic && /^clear/.test(look.face) && /Face_00_SKIN/.test(m.name) ? 'clear' : '');
         shared[id] ??= pic && wear ? jersey(tx, kit, player) : pic && /Face_00_SKIN/.test(m.name) ? (/^clear/.test(look.face) ? blush(makeup(tx), .45) : blush(tx)) : pic && plain ? gray(tx, plain === 2 ? 1.5 : /HairBack/.test(m.name) ? 1.7 : 1.75) : tx; if (shared[id] !== tx) { m[key] = shared[id]; tx.dispose(); }
+        if (pic && own && /Face_00_SKIN|Iris/.test(m.name)) m[key] = shared[m.name.replace(/ \(Outline\)/, '') + own] ??= plain === 2 ? iris(shared[id], det, K.EYE[look.eye]) : adorn(shared[id], det, /^clear/.test(look.face));
       }
       const h = K.COLOR[look.color];
-      if (/HAIR/.test(m.name)) { tint(m, h, dim(h, .62)); m.emissive?.set(dim(h, .5)); } if (/Brow/.test(m.name)) tint(m, dim(h, .55)); if (/Iris/.test(m.name)) tint(m, K.EYE[look.eye]);
+      if (/HAIR/.test(m.name)) { tint(m, h, dim(h, .62)); m.emissive?.set(dim(h, .5)); } if (/Brow/.test(m.name)) tint(m, dim(h, .55)); if (/Iris/.test(m.name)) tint(m, det ? '#ffffff' : K.EYE[look.eye]);
       if (/SKIN/.test(m.name)) { const [c, s] = K.SKIN[look.skin]; m.color?.set(c); m.shadeColorFactor?.multiply(new THREE.Color(s)); }
       if (wear) tint(m, '#ffffff', '#b9b4cc'); if (/Bottoms/.test(m.name)) tint(m, kit.dark, dim(kit.dark, .6));
     }
   });
-  const a = { vrm, root, team, i, wear: worn, p: player, plan: [], bones: {}, rest: {} };
+  const a = { vrm, root, team, i, wear: worn, own, p: player, plan: [], bones: {}, rest: {} };
   for (const b of [...NAMES, 'leftToes', 'rightToes']) a.bones[b] = vrm.humanoid.getNormalizedBoneNode(b);
   // 머리끈. 쓰지 않는 머리카락 뼈는 흔들림 계산에서 뺀다
   const head = vrm.humanoid.getRawBoneNode('head'); for (const t of ties) { const m = new THREE.Mesh(tieGeo, new THREE.MeshLambertMaterial({ color: team ? '#ffffff' : '#ffd23f' })); m.scale.setScalar(t.r); m.position.copy(t.p); m.quaternion.setFromUnitVectors(V(0, 0, 1), t.d); root.add(m); m.updateMatrixWorld(); let bone = head; if (t.p.y < 1.3) bone = vrm.scene.getObjectByName(`J_Sec_Hair${t.p.y < 1.15 ? 4 : 3}_${t.p.x > .05 ? '05' : t.p.x < -.05 ? '10' : '08'}`) || head; bone.attach(m); }
@@ -158,6 +196,7 @@ async function makeActor(data, i, team, player) {
 function dropActor(a) {
   scene.remove(a.root, a.blob); a.root.traverse(n => { if (!n.isMesh) return; n.skeleton?.dispose(); for (const m of [].concat(n.material)) m.dispose(); });
   const wear = a.wear; for (const k in shared) if (k.endsWith('pic' + wear)) { shared[k].dispose(); delete shared[k]; }
+  if (a.own && !actors.some(b => b.own === a.own)) for (const k in shared) if (k.endsWith(a.own)) { shared[k].dispose(); delete shared[k]; }
 }
 const place = (a, x, z, yaw = a.team ? Math.PI : 0) => { a.root.position.x = x; a.root.position.z = z; a.root.rotation.y = yaw; };
 // 공을 쳐다본다(몸 기준 각도로 목을 돌린다)
@@ -167,4 +206,4 @@ function watch(a) {
   a.bones.neck.quaternion.setFromEuler(new THREE.Euler(clamp(-Math.atan2(dy, Math.hypot(dx, dz) + .3), -.65, .3) - .2, y * .7, 0, 'YXZ'));
 }
 const at = (a, ...names) => { const p = V(0, 0, 0); for (const n of names) p.add(a.bones[n].getWorldPosition(tmp)); return p.divideScalar(names.length); };
-export { wearOf, NAMES, actors, pose, ground, makeActor, dropActor, place, watch, at };
+export { wearOf, detailOf, sigOf, NAMES, actors, pose, ground, makeActor, dropActor, place, watch, at };

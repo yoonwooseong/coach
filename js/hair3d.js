@@ -31,14 +31,15 @@ const BANG = {
 };
 export function hairGeo(mesh, style, bangs) {
   const geo = mesh.geometry, src = geo.attributes, bones = mesh.skeleton.bones, S = STYLE[style]; parts ??= split(geo);
-  const pos = [], nor = [], uv = [], si = [], sw = [], idx = [], ties = [], chains = new Set(), q = V(0, 0, 0), head = bones.findIndex(b => b.name === 'J_Bip_C_Head');
+  const pos = [], nor = [], uv = [], si = [], sw = [], idx = [], along = [], ties = [], chains = new Set(), q = V(0, 0, 0), head = bones.findIndex(b => b.name === 'J_Bip_C_Head');
   const wide = parts.filter(s => s.kind === 'bangs').reduce((a, b) => a.w > b.w ? a : b); for (const s of parts) s.mid = s === wide;
   function strand(s, f, flip) {
-    const to = new Map();
+    const to = new Map(), y0 = pos.length;
     for (const i of s.verts) {
       q.fromBufferAttribute(src.position, i); f(q, s); if (flip) q.x = -q.x; to.set(i, pos.length / 3); pos.push(q.x, q.y, q.z); nor.push(src.normal.getX(i) * (flip ? -1 : 1), src.normal.getY(i), src.normal.getZ(i)); uv.push(src.uv.getX(i), src.uv.getY(i));
       for (const g of ['getX', 'getY', 'getZ', 'getW']) { const b = src.skinIndex[g](i), w = src.skinWeight[g](i); si.push(b); sw.push(w); if (w > .05) { const n = /Hair\d_(\d+)/.exec(bones[b].name); if (n) chains.add(n[1]); } }
     }
+    let hi = -9, lo = 9; for (let i = y0 + 1; i < pos.length; i += 3) { hi = Math.max(hi, pos[i]); lo = Math.min(lo, pos[i]); } for (let i = y0 + 1; i < pos.length; i += 3) along.push((hi - pos[i]) / (hi - lo), s.kind === 'side' ? 1 : s.kind === 'bangs' && !s.mid && (s.x > 0) !== !!flip ? 2 : 0);
     for (let i = 0; i < s.tris.length; i += 3) idx.push(to.get(s.tris[i]), to.get(s.tris[i + (flip ? 2 : 1)]), to.get(s.tris[i + (flip ? 1 : 2)]));
   }
   // 길이 줄이기: 가닥의 흐름은 그대로 두고 위쪽만 쓴다(그냥 눌러 줄이면 끝이 밖으로 뻗친다). 뒷머리가 없으면 두피에 붙인다
@@ -66,15 +67,15 @@ export function hairGeo(mesh, style, bangs) {
     const b = pos.length / 3, u0 = .06 + Math.random() * .4;
     for (let i = 0; i <= N; i++) {
       const t = i / N, p = c(t), d = c(Math.min(1, t + .04)).sub(c(Math.max(0, t - .04))).normalize(), n = o.clone().addScaledVector(d, -o.dot(d)).normalize(), s = d.clone().cross(n);
-      for (let k = 0; k <= M; k++) { const a = k / M * Math.PI * 2, r = s.clone().multiplyScalar(Math.cos(a) * w(t)).addScaledVector(n, Math.sin(a) * h(t)), m = s.clone().multiplyScalar(Math.cos(a) * h(t)).addScaledVector(n, Math.sin(a) * w(t)).normalize(), v = p.clone().add(r); pos.push(v.x, v.y, v.z); nor.push(m.x, m.y, m.z); uv.push(u0 + k / M * .12, .1 + t * .8); weigh(v, hang(t), ch); }
+      for (let k = 0; k <= M; k++) { const a = k / M * Math.PI * 2, r = s.clone().multiplyScalar(Math.cos(a) * w(t)).addScaledVector(n, Math.sin(a) * h(t)), m = s.clone().multiplyScalar(Math.cos(a) * h(t)).addScaledVector(n, Math.sin(a) * w(t)).normalize(), v = p.clone().add(r); pos.push(v.x, v.y, v.z); nor.push(m.x, m.y, m.z); uv.push(u0 + k / M * .12, .1 + t * .8); weigh(v, hang(t), ch); along.push(t, tails === 2 ? 2 : 0); }
     }
-    for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) { const a = b + i * (M + 1) + k, c2 = a + M + 1; idx.push(a, c2, a + 1, a + 1, c2, c2 + 1); }
+    tails++; for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) { const a = b + i * (M + 1) + k, c2 = a + M + 1; idx.push(a, c2, a + 1, a + 1, c2, c2 + 1); }
   }
   function ball(c, r, sq = V(1, 1, 1)) {
-    const g = new THREE.SphereGeometry(r, 12, 9), b = pos.length / 3; for (let i = 0; i < g.attributes.position.count; i++) { const n = V(0, 0, 0).fromBufferAttribute(g.attributes.normal, i), v = V(0, 0, 0).fromBufferAttribute(g.attributes.position, i).multiply(sq).add(c); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); uv.push(.06 + g.attributes.uv.getX(i) * .5, .95 - g.attributes.uv.getY(i) * .8); weigh(v, 0); }
+    const g = new THREE.SphereGeometry(r, 12, 9), b = pos.length / 3; for (let i = 0; i < g.attributes.position.count; i++) { const n = V(0, 0, 0).fromBufferAttribute(g.attributes.normal, i), v = V(0, 0, 0).fromBufferAttribute(g.attributes.position, i).multiply(sq).add(c); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); uv.push(.06 + g.attributes.uv.getX(i) * .5, .95 - g.attributes.uv.getY(i) * .8); weigh(v, 0); along.push(.4, 0); }
     for (const i of g.index.array) idx.push(b + i);
   }
-  const hang = t => ease(clamp((t - .12) / .3)) * .9;
+  let tails = 0; const hang = t => ease(clamp((t - .12) / .3)) * .9;
   const tail = {
     // a 묶은 곳, out 처음 뻗는 방향, L 늘어지는 길이
     pony(a, out, L, k = 1) {
@@ -98,7 +99,18 @@ export function hairGeo(mesh, style, bangs) {
   const hang2 = () => .9; S.tail?.(tail);
   const g = new THREE.BufferGeometry(), set = (n, a, k, C = Float32Array) => g.setAttribute(n, new THREE.BufferAttribute(new C(a), k));
   set('position', pos, 3); set('normal', nor, 3); set('uv', uv, 2); set('skinIndex', si, 4, Uint16Array); set('skinWeight', sw, 4); g.setIndex(idx); for (const q of geo.groups) g.addGroup(0, idx.length, q.materialIndex);
-  g.userData = { ties, chains }; return g;
+  g.userData = { ties, chains, along }; return g;
+}
+// A 이상: 머리에 둘째 색과 윤기를 점마다 입힌다. 모양은 그대로 함께 쓰고 색만 따로 갖는다. 재질 색에 곱해지므로 비율로 적는다
+export function dyeGeo(geo, base, { dye, hair2, tier }) {
+  const a = geo.userData.along, p = geo.attributes.position, c = new Float32Array(p.count * 3), A = new THREE.Color(base), B = new THREE.Color(hair2), to = ['r', 'g', 'b'].map(k => Math.min(30, B[k] / Math.max(.004, A[k])));
+  for (let i = 0; i < p.count; i++) {
+    const t = a[i * 2], part = a[i * 2 + 1], x = p.getX(i), y = p.getY(i) + Math.sin(x * 130) * .004;
+    const mix = dye === 'tips' ? ease(clamp((t - .5) / .45)) * .9 : dye === 'streak' ? (part === 2 ? .92 : 0) : dye === 'frame' ? (part === 1 ? ease(clamp((t - .1) / .3)) * .9 : 0) : 0;
+    const shine = 1 + (.22 + tier * .1) * Math.exp(-(((y - 1.535) / .011) ** 2)); // 정수리를 두르는 윤기 띠
+    for (let k = 0; k < 3; k++) c[i * 3 + k] = lerp(1, to[k], mix) * shine;
+  }
+  const g = new THREE.BufferGeometry(); for (const n in geo.attributes) g.setAttribute(n, geo.attributes[n]); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(geo.index); for (const q of geo.groups) g.addGroup(q.start, q.count, q.materialIndex); g.userData = geo.userData; return g;
 }
 // 얼굴형: 같은 식을 얼굴의 모든 조각(피부·눈·눈썹·입)에 적용해 어긋나지 않게 한다
 // 눈썹을 굵고 반듯하게: 좌우 위치마다 가운데를 찾아 위아래로 벌리고, 휜 정도를 줄인다

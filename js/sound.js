@@ -1,4 +1,4 @@
-// 소리. 짧은 효과음은 Web Audio(미리 풀어 둬서 낼 때 화면이 멈추지 않는다), 계속 나는 배경음과 관중은 <audio>. 파일은 tools/make_sound.py가 만든다(노래 song1~6은 따로).
+// 소리. 짧은 효과음은 Web Audio(미리 풀어 둬서 낼 때 화면이 멈추지 않는다), 계속 나는 배경음과 관중은 <audio>. 파일은 tools/make_sound.py가 만든다(노래 song1~7은 따로).
 // 아이폰은 첫 손길 전에는 소리를 못 낸다. Web Audio가 안 켜지는 폰에서는 효과음도 <audio>로 낸다
 (function (G) {
   const SFX = ['spike', 'power', 'bump', 'set', 'floor', 'block', 'whistle', 'start', 'tap', 'pick', 'ask', 'knock', 'reveal', 'up', 'skill', 'bloom', 'win', 'lose', 'cheer1', 'cheer2', 'cheer3', 'aww1', 'aww2'];
@@ -21,7 +21,7 @@
     if (!buf[n]) return; const s = ctx.createBufferSource(); s.buffer = buf[n]; s.connect(ctx.destination); s.onended = () => live.delete(s); live.add(s); s.start();
   }
   // 노래: 경기가 아닐 때 여섯 곡이 차례로 나온다. 한 곡씩만 받고, 경기에 다녀오면 멈춘 데부터 잇고, 다음에 접속하면 다음 곡부터 나온다
-  const TITLES = ['불 끄지 마', '여섯 점이면 돼', '이름을 불러 줘', '불 끄지 마 2', '여섯 점이면 돼 2', '이름을 불러 줘 2'], SONGS = TITLES.length, NO = 'wonseok.song'; let song = null, no = 0, busy = false, next = null; try { no = (+localStorage.getItem(NO) || 0) % SONGS; } catch {}
+  const TITLES = ['불 끄지 마', '여섯 점이면 돼', '이름을 불러 줘', '불 끄지 마 2', '여섯 점이면 돼 2', '이름을 불러 줘 2', '어제보다 위에'], SONGS = TITLES.length, NO = 'wonseok.song'; let song = null, no = 0, busy = false, next = null; try { no = (+localStorage.getItem(NO) || 0) % SONGS; } catch {}
   const grab = i => get('song' + (i + 1)), singing = () => want.has('song') && on.bgm && !document.hidden;
   async function sing() {
     if (!song) { song = new Audio(); song.onended = () => { no = (no + 1) % SONGS; change(); }; song.ontimeupdate = () => { if (!next && song.duration - song.currentTime < 25) { const i = (no + 1) % SONGS; next = { i, b: grab(i).catch(e => { fail(e); return null; }) }; } }; } // 끝나기 조금 전에 다음 곡을 받아 둔다

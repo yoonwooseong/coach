@@ -15,9 +15,9 @@
   };
   // 자리마다 가질 수 있는 종류
   const BY = { S: ['magic', 'sneak', 'ace'], OH: ['smash', 'wipe', 'feather', 'ace'], OP: ['smash', 'feather', 'wipe', 'ace'], OH2: ['guard', 'pipe', 'ace'], MB: ['quick', 'wall'], L: ['guard'] };
-  // 정해진 34명: [종류, 이름]
+  // 정해진 35명: [종류, 이름]
   const OWN = { h1: ['sneak', '두 번째 손끝'], h2: ['smash', '높이 든 손'], h3: ['guard', '퇴근 없는 수비'], h4: ['wall', '바 너머의 손'], h5: ['smash', '정면 돌파'], h6: ['guard', '마지막 한 뼘'],
-    s1: ['magic', '새벽의 토스'], s2: ['quick', '문틀 너머'], s3: ['guard', '떨어지기 전에'], s4: ['smash', '소나기'], s5: ['smash', '용접 불꽃'], s6: ['guard', '막차 수비'], s7: ['magic', '지름길 토스'], s8: ['wall', '철벽 배식'], s9: ['smash', '별똥별'], s10: ['guard', '다 적어 둔 공'], s11: ['ace', '10초 서브'], s12: ['quick', '소등'], s13: ['wall', '상자 속의 벽'], s14: ['magic', '외치면 온다'], s15: ['guard', '퇴근 도장'], s16: ['ace', '눈보라'], s17: ['sneak', '한 박자 쉼'], s18: ['pipe', '처음 쥔 공'], s19: ['wipe', '벽 너머의 소리'], s20: ['wall', '끓는 벽'], s21: ['feather', '바닷바람'], s22: ['smash', '한 그릇 더'], s23: ['guard', '마주친 손'], s24: ['magic', '첫 불'], s25: ['magic', '세 수 앞'], s26: ['sneak', '깜짝 선곡'], s27: ['feather', '초원의 바람'], s28: ['guard', '멈춘 초침'] };
+    s1: ['magic', '새벽의 토스'], s2: ['quick', '문틀 너머'], s3: ['guard', '떨어지기 전에'], s4: ['smash', '소나기'], s5: ['smash', '용접 불꽃'], s6: ['guard', '막차 수비'], s7: ['magic', '지름길 토스'], s8: ['wall', '철벽 배식'], s9: ['smash', '별똥별'], s10: ['guard', '다 적어 둔 공'], s11: ['ace', '10초 서브'], s12: ['quick', '소등'], s13: ['wall', '상자 속의 벽'], s14: ['magic', '외치면 온다'], s15: ['guard', '퇴근 도장'], s16: ['ace', '눈보라'], s17: ['sneak', '한 박자 쉼'], s18: ['pipe', '처음 쥔 공'], s19: ['wipe', '벽 너머의 소리'], s20: ['wall', '끓는 벽'], s21: ['feather', '바닷바람'], s22: ['smash', '한 그릇 더'], s23: ['guard', '마주친 손'], s24: ['magic', '첫 불'], s25: ['magic', '세 수 앞'], s26: ['sneak', '깜짝 선곡'], s27: ['feather', '초원의 바람'], s28: ['guard', '멈춘 초침'], s29: ['smash', '직역 한 방'] };
   const NAME = {
     smash: ['대포알', '번개 스파이크', '전력 강타', '외길 강타', '마지막 도약', '한 방 승부', '땅울림', '천장 스파이크'],
     wipe: ['손끝 사냥', '튕겨내기', '벽 타기', '스치는 칼날', '한 뼘 밖', '바깥으로 난 길'],
@@ -40,6 +40,8 @@
       for (const t of types) { const left = NAME[t].filter(n => !used.some(u => u[1] === n)); if (left.length) { p.sk = [t, left[(h >>> 4) % left.length]]; break; } } used.push(own(p)); }
   }
   const of = p => { const [type, name] = own(p); return { type, name, ...TYPE[type], open: !!p.bloom || p.pot >= 85 }; };
-  const give = p => { const k = of(p); return k.open ? { ...p, skill: k } : p; };
-  G.SKILLS = { TYPE, BY, OWN, NAME, of, give, deal };
+  // 제로 라이트 백어택: 잠재력 A 이상이고 공격 ZERO 이상인 아포짓만. 경기에서는 리시브가 완벽할 때 두 번까지(engine.js). talent는 자라면 쓸 수 있는 선수
+  const ZERO = 70, zero = p => { const talent = p.pot >= 75 && (p.main || p.pos) === 'OP'; return { talent, open: talent && p.sp >= ZERO, need: ZERO }; };
+  const give = p => { const k = of(p), z = p.pos === 'OP' && zero(p).open; return k.open || z ? { ...p, ...(k.open && { skill: k }), ...(z && { zero: true }) } : p; };
+  G.SKILLS = { TYPE, BY, OWN, NAME, of, zero, give, deal };
 })(globalThis);

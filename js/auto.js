@@ -9,6 +9,7 @@
     if (R() > SHARP) return any();
     if (c.kind === 'zone') return by((a, b) => a.num - b.num);
     if (c.kind === 'block') return h.includes('손끝') && ids.includes('pull') ? 'pull' : lane || any();
+    if (c.kind === 'toss' && ids.includes('zero') && lane !== 'right') return 'zero';
     if (c.kind === 'toss') { const o = on.filter(x => !x.small && x.id !== lane && x.id !== 'back'); return o.length ? o[Math.floor(R() * o.length)].id : any(); }
     if (c.kind === 'shot') return h.includes('대각선') ? 'line' : 'cross';
     return any();

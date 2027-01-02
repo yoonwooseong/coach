@@ -89,7 +89,7 @@
   const code = k => `<abbr class="ps">${D.posCode[k]}</abbr>`, pos = k => `${code(k)} ${D.posName[k]}`; // 포지션은 영어 약어와 우리말을 함께 보여 준다
   const sets = `<div class="set"><label><input type="checkbox" id="sfx">효과음</label><label><input type="checkbox" id="bgm">배경음</label><label><input type="checkbox" id="shake">화면 흔들림</label><label><input type="checkbox" id="tense">긴장 모드 (6초 안에 선택)</label></div>`;
   // 노래 고르기: 누른 곡부터 나오고, 끝나면 다음 곡으로 이어진다
-  const songs = `<div class="sgs"><h3>노래</h3><p class="tip2">누른 노래부터 차례로 나옵니다.</p>${[0, 3, 1, 4, 2, 5].map(i => `<button data-song="${i}"><i aria-hidden="true"></i>${SOUND.TITLES[i]}</button>`).join('')}</div>`;
+  const songs = `<div class="sgs"><h3>노래</h3><p class="tip2">누른 노래부터 차례로 나옵니다.</p>${[0, 3, 1, 4, 2, 5, 6].map(i => `<button data-song="${i}"><i aria-hidden="true"></i>${SOUND.TITLES[i]}</button>`).join('')}</div>`;
   function playlist() {
     const l = [...$('cover').querySelectorAll('[data-song]')], show = () => { const at = SOUND.song().no - 1; l.forEach(b => b.setAttribute('aria-pressed', opt.bgm && +b.dataset.song === at)); }; show(); SOUND.changed = show; $('bgm').addEventListener('change', show);
     l.forEach(b => { b.onclick = () => { if (!opt.bgm) { opt.bgm = $('bgm').checked = true; save(); apply(); } SOUND.choose(+b.dataset.song); show(); }; }); // 배경음을 꺼 두었으면 켠다
@@ -186,7 +186,8 @@
   const main = p => p.main || p.pos, off = (p, k) => !P.same(main(p), k);
   // 인연 한 줄. 아직 만나지 못한 짝은 별명만 보여 준다
   const bond = (p, brief) => { const b = STARS.bond(p.id); if (!b) return ''; const m = SQUAD.get(b.mate), on = SQUAD.linked().includes(p.id); return `<div class="bnd${on ? ' on' : ''}"><b>♥ ${b.name}</b> 짝: ${SQUAD.found().includes(b.mate) || m ? SQUAD.known(b.mate).name : `아직 못 만난 “${STARS.get(b.mate).star}”`}${brief ? '' : ' · ' + (on ? `둘 다 능력치 +${STARS.PLUS}` : `둘 다 선발이면 +${STARS.PLUS}`)}</div>`; };
-  const skill = p => { const k = SKILLS.of(p); return `<div class="skl${k.open ? '' : ' no'}"><b>${k.open ? k.name : '고유 스킬 잠김'}</b> ${k.open ? `<em>${k.kind}</em> ${k.text}` + ' · 경기에 한 번' : '개화하면 열린다'}</div>`; };
+  const skill = p => { const k = SKILLS.of(p); return `<div class="skl${k.open ? '' : ' no'}"><b>${k.open ? k.name : '고유 스킬 잠김'}</b> ${k.open ? `<em>${k.kind}</em> ${k.text}` + ' · 경기에 한 번' : '개화하면 열린다'}</div>${zero(p)}`; };
+  const zero = p => { const z = SKILLS.zero(p); return z.talent ? `<div class="skl${z.open ? '' : ' no'}"><b>제로 라이트 백어택${z.open ? '' : ' 잠김'}</b> ${z.open ? '완벽하게 받았을 때, 오른쪽 뒤에서 블록보다 먼저 때린다 · 경기에 두 번' : `공격 ${z.need}이 되면 열린다 (지금 ${p.sp})`}</div>` : ''; };
   function manage() { pick = null; note = ''; draw(); }
   function draw() {
     const e = $('cover'), top = e.scrollTop, sel = pick && SQUAD.get(pick), slot = sel && SQUAD.slotOf(pick), at = k => SQUAD.starters().find(s => s[0] === k)[1];

@@ -19,9 +19,9 @@
 <meta name="apple-mobile-web-app-title" content="오늘부터 배구감독">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="font/big.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=a991619a">
+<link rel="stylesheet" href="css/style.css?v=b66d12f3">
 <style>
-#load{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3.4vh,30px);padding:20px max(22px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));text-align:center;overflow:hidden;color:#fff;background:linear-gradient(#0003,#0000 40%,#0005),var(--red);transition:opacity .35s}
+#load{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3.4vh,30px);padding:20px max(22px,var(--sr)) calc(20px + var(--sb)) max(22px,var(--sl));text-align:center;overflow:hidden;color:#fff;background:linear-gradient(#0003,#0000 40%,#0005),var(--red);transition:opacity .35s}
 #load.off{opacity:0;pointer-events:none}
 #load h1{margin:0;font:clamp(38px,min(13vw,15vh),64px)/1.05 var(--big);transform:rotate(-3deg);text-shadow:0 5px 0 #0004}
 #load .ct{position:relative;width:min(300px,70vw);height:clamp(90px,26vh,170px)}
@@ -35,7 +35,7 @@
 @media (prefers-reduced-motion:reduce){#load *{animation:none!important}#load .by{transform:translateY(-60px)}}
 #fps{position:absolute;right:8px;bottom:8px;padding:3px 8px;border-radius:6px;background:#052f37aa;font-size:13px;font-variant-numeric:tabular-nums}
 </style>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/","@pixiv/three-vrm":"./lib/three-vrm.module.min.js","./js/body3d.js":"./js/body3d.js?v=d8a28f64","./js/gym3d.js":"./js/gym3d.js?v=243ffc73","./js/hair3d.js":"./js/hair3d.js?v=4d89398d","./js/scene3d.js":"./js/scene3d.js?v=b66fcafc"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/","@pixiv/three-vrm":"./lib/three-vrm.module.min.js","./js/body3d.js":"./js/body3d.js?v=8cfcf49e","./js/gym3d.js":"./js/gym3d.js?v=243ffc73","./js/hair3d.js":"./js/hair3d.js?v=4d89398d","./js/scene3d.js":"./js/scene3d.js?v=1777e487"}}</script>
 </head>
 <body>
 <main id="game">
@@ -75,7 +75,7 @@
 <script src="js/squad.js?v=9ab73c04"></script>
 <script src="js/auto.js?v=e507c391"></script>
 <script src="js/choice.js?v=004a2310"></script>
-<script src="js/sound.js?v=0d9e6d88"></script>
+<script src="js/sound.js?v=d7a92f56"></script>
 <script type="module">
 globalThis.MODEL = 'model/player.glb?v=371daf00';
 const box = document.getElementById('load'), q = k => box.querySelector(k);
@@ -86,7 +86,7 @@ const TIPS = ['감독의 눈을 쓰면 상대의 속마음이 보인다.', '블�
 let n = Math.floor(Math.random() * TIPS.length); const tip = () => { q('.tip').textContent = TIPS[n++ % TIPS.length]; }; tip(); const turn = setInterval(tip, 4000); box.onclick = tip;
 try {
   const { boot } = await import('./js/scene3d.js'); await boot(SQUAD.team(), SQUAD.rival(), say);
-  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/ui.js?v=90cde72f'; s.onload = ok; s.onerror = no; document.body.append(s); }); box.classList.add('off'); setTimeout(() => box.remove(), 380);
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/ui.js?v=c60029dd'; s.onload = ok; s.onerror = no; document.body.append(s); }); box.classList.add('off'); setTimeout(() => box.remove(), 380);
 } catch (e) { console.error(e); box.onclick = null; say('3D를 불러오지 못했습니다.'); q('.tip').textContent = `인터넷 연결을 확인해 주세요. ${e?.message || ''}`; const b = document.createElement('button'); b.textContent = '다시 시도'; b.onclick = () => location.reload(); box.append(b); }
 clearInterval(turn);
 </script>

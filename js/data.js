@@ -5,7 +5,7 @@
   G.DATA = {
     posCode: { S: 'S', OH: 'OH', OH2: 'OH', MB: 'MB', OP: 'OP', L: 'L' },
     posName: { S: '세터', OH: '아웃사이드', OH2: '아웃사이드', MB: '미들', OP: '아포짓', L: '리베로' },
-    title: '오늘부터 감독', // 바꿀 때는 index.html의 title도 함께
+    title: '오늘부터 배구감독', // 바꿀 때는 index.html의 title도 함께
     home: { name: '원석 배구단', color: '#e5264b', dark: '#8f1230', players: [
       p('h1', '서하람', 'S', 3, '프로 방출', [52, 50, 64, 38, 44], 67, 173, { hair: 'lowpony', bangs: 'parted', color: 'black', eye: 'violet', skin: 'fair', face: 'slim', mood: 'cool', build: 'slim' }, '이번엔 내가 고른다'),
       p('h2', '문지오', 'OH', 10, '고교 무명', [54, 50, 40, 60, 48], 87, 178, { hair: 'short', bangs: 'swept', color: 'brown', eye: 'amber', skin: 'warm', face: 'round', mood: 'bright', build: 'normal' }, '저한테 주세요!'),

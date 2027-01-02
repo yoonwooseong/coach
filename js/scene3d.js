@@ -188,7 +188,7 @@ function ready(s, server) {
   }
 }
 const play = {
-  async start(e) { SND.play('start'); ready(e.serve, e.next); pop('경기 시작', e.form > 0 ? '푹 쉬어 몸이 가볍다!' : e.form < 0 ? '다들 지쳐 보인다' : e.habit || '6점 1세트'); await until(clock + 1.2);
+  async start(e) { SND.play('start'); ready(e.serve, e.next); pop(e.to > 6 ? '결승전' : '경기 시작', e.to > 6 ? `${e.to}점을 먼저 내면 우승!` : e.form > 0 ? '푹 쉬어 몸이 가볍다!' : e.form < 0 ? '다들 지쳐 보인다' : e.habit || '6점 1세트'); await until(clock + 1.2);
     // 상대 에이스 소개
     const ace = actors.find(a => a.team === 1 && a.p.pos === teams[1].ace); if (ace) { SND.play('ask'); await cutin(ace, ace.p.line, `linear-gradient(100deg,${teams[1].dark},${teams[1].color})`, '상대 에이스 '); } },
   async serve(e) {

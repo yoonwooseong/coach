@@ -51,7 +51,7 @@
     const cast = p => { M.used[p.id] = true; return { t: 'skill', side: 0, who: p, name: p.skill.name, type: p.skill.type }; };
     const grade = q => q > .62 ? 'A' : q > .34 ? 'B' : 'C';
 
-    yield { t: 'start', habit: away.habit, form: home.form || 0, score: M.score.slice(), serve: M.serve, next: by(M.serve, ORDER[0]) };
+    yield { t: 'start', to, habit: away.habit, form: home.form || 0, score: M.score.slice(), serve: M.serve, next: by(M.serve, ORDER[0]) };
     while (!((M.score[0] >= to || M.score[1] >= to) && Math.abs(M.score[0] - M.score[1]) >= 2)) {
       const win = yield* rally(M.serve);
       M.score[win.side]++;

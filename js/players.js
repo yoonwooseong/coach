@@ -3,7 +3,7 @@
   const KEYS = ['sv', 'rc', 'st', 'sp', 'bl'], STAT = { sv: '서브', rc: '리시브', st: '토스', sp: '공격', bl: '블로킹' };
   // 잠재력 등급과 나올 확률(%). 높을수록 드물다. pot 숫자는 등급마다 5점 폭(E 35~39 … SS 95~99)
   const GRADE = ['E', 'E+', 'D', 'D+', 'C', 'C+', 'B', 'B+', 'A', 'A+', 'S', 'S+', 'SS'];
-  const ODDS = [19, 17, 15, 13.2, 11.6, 9.6, 7.2, 3.8, 2.1, .9, .4, .15, .05];
+  const ODDS = [20, 17.8, 15.7, 13.6, 11.8, 9.6, 6.8, 3, 1.1, .4, .14, .045, .015];
   const grade = pot => GRADE[Math.max(0, Math.min(12, Math.floor((pot - 35) / 5)))];
   // 학교에는 원석이 조금 더 많고, 프로에서 나온 선수는 이미 다 자란 편이다. 어디서든 높을수록 드물다
   // 우승하면 열리는 곳: uni 대학 리그, free 프로 방출, abroad 해외(등급이 가장 높지만 설득이 어렵다)
@@ -45,11 +45,11 @@
   // 능력치 하나가 오를 수 있는 한계. E 약 63, B 약 81, S 약 93, SS 약 99
   const limit = p => Math.min(99, Math.round(62 + (p.pot - 35) * .6));
   const PACE = ['아주 느림', '느림', '보통', '빠름', '아주 빠름', '폭발적'], pace = p => PACE[p.pot < 45 ? 0 : p.pot < 55 ? 1 : p.pot < 65 ? 2 : p.pot < 75 ? 3 : p.pot < 85 ? 4 : 5];
-  // ---------- 개화 ---------- 뛰고 훈련한 날(heat)이 쌓이면 개화 직전(bud)이 되고, 피어나면 등급이 오른다. 한 사람에 한 번
-  const bud = p => !p.bloom && p.pot < 95 && (p.heat || 0) >= 4 + p.no * 7 % 10;
-  // B+ 이하는 셋에 한 번꼴로 두 등급이 오른다. 자리에 가장 중요한 두 능력치도 바로 +3, +2
+  // ---------- 개화 ---------- 뛰고 훈련한 날(heat)이 쌓이면 개화 직전(bud)이 되고, 피어나면 고유 스킬이 열린다. 한 사람에 한 번. 스킬이 이미 열린 S+와 SS는 없다
+  const bud = p => !p.bloom && p.pot < 90 && (p.heat || 0) >= 9 + p.no * 7 % 10 * 2;
+  // 등급의 글자는 바뀌지 않고 +만 붙는다(A → A+). 이미 +면 등급은 그대로다. 자리에 가장 중요한 두 능력치는 바로 +3, +2
   function bloom(R, p) {
-    const from = grade(p.pot), up = {}; p.pot = Math.min(99, p.pot + (p.pot < 75 && R() < .35 ? 10 : 5)); p.bloom = true;
+    const from = grade(p.pot), up = {}; if (!from.endsWith('+') && from !== 'SS') p.pot += 5; p.bloom = true;
     Object.entries(NEED[p.main || p.pos]).sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([k], i) => { const n = Math.min(3 - i, 99 - p[k]); if (n > 0) { p[k] += n; up[k] = n; } });
     return { from, to: grade(p.pot), up };
   }

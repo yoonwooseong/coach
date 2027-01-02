@@ -39,11 +39,14 @@
   const TR = { attack: '공격 훈련', defense: '수비 훈련', gem: '집중 지도', rest: '휴식' };
   // 경기 도중 오류가 나도 갇히지 않게 감독실로 돌려보낸다(그 경기는 없던 일이 된다)
   async function run() { try { await match(); } catch (e) { now = null; SCENE.pause(false); SCENE.init(); pace(); safeHome(); oops(e); } }
+  let goal = 6; // 이번 경기에서 이기는 점수(결승은 8점)
+  // 지난 경기의 마지막 선택지가 다음 경기 시작에 남지 않게 선택 칸을 비운다
+  function blank(them) { $('panel').className = 'idle'; $('tagk').textContent = '준비'; $('q').textContent = '곧 시작합니다'; $('hint').className = ''; $('hint').textContent = `${them.name}: ${them.habit}`; $('opts').className = ''; $('opts').innerHTML = ''; $('foot').querySelector('.sm')?.remove(); $('eye').disabled = true; $('eye').textContent = '감독의 눈 (3번)'; }
   async function match() {
     if (SQUAD.season().over) return ending();
     if (!auto && !SQUAD.trained()) { const b = SQUAD.train(SQUAD.advise()).find(g => g.bloom); if (b) return bloomed(b, '경기 시작', run); } // 훈련을 고르지 않고 시작하면 추천대로 한다
-    hands(); const us = SQUAD.team(), them = foe(); stats = {}; played = []; const go = $('cover').querySelector('.go'); if (go) { go.disabled = true; go.textContent = '입장 중'; } await SCENE.dress(us, them); if (!Q.has('manual')) await Promise.all(us.players.map(p => SCENE.photo(p))).catch(console.error); /* 토스 카드에 쓸 얼굴 */ const cr = SQUAD.crowd(); SOUND.scene('match', cr.loud); SCENE.hall(SQUAD.season().lv); SCENE.crowd(cr.fill, cr.fan, them.color, cheers(us.players), them.name + ' 필승'); SCENE.rest(false); if (!Q.has('manual') && !$('cover').hidden) await $('cover').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 }).finished; $('cover').hidden = true; view = ''; SCENE.setShake(opt.shake); $('mom').firstElementChild.style.width = '50%'; $('panel').className = 'idle'; brink = $('board').dataset.brink = ''; const me = now = { score: [0, 0] }; hands();
-    const it = ENGINE.match(us, them, { seed: Q.has('seed') ? +Q.get('seed') : Date.now(), to: 6 }); let r = it.next();
+    hands(); const us = SQUAD.team(), them = foe(); goal = SEASON.goal(SQUAD.season()); blank(them); stats = {}; played = []; const go = $('cover').querySelector('.go'); if (go) { go.disabled = true; go.textContent = '입장 중'; } await SCENE.dress(us, them); if (!Q.has('manual')) await Promise.all(us.players.map(p => SCENE.photo(p))).catch(console.error); /* 토스 카드에 쓸 얼굴 */ const cr = SQUAD.crowd(); SOUND.scene('match', cr.loud); SCENE.hall(SQUAD.season().lv); SCENE.crowd(cr.fill, cr.fan, them.color, cheers(us.players), them.name + ' 필승'); SCENE.rest(false); if (!Q.has('manual') && !$('cover').hidden) await $('cover').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 }).finished; $('cover').hidden = true; view = ''; SCENE.setShake(opt.shake); $('mom').firstElementChild.style.width = '50%'; brink = $('board').dataset.brink = ''; const me = now = { score: [0, 0] }; hands();
+    const it = ENGINE.match(us, them, { seed: Q.has('seed') ? +Q.get('seed') : Date.now(), to: goal }); let r = it.next();
     while (!r.done) {
       const v = r.value;
       if (v.t === 'choice') { const a = await ask(v); if (now !== me) return; r = it.next(a); continue; }
@@ -56,7 +59,7 @@
   // 한 점이면 끝나는 순간을 알린다. 점수가 그대로 이어지면 되풀이하지 않는다
   let brink = '';
   async function edge([a, b], loud) {
-    const won = Math.max(a, b) >= 6 && Math.abs(a - b) >= 2, last = (x, y) => x + 1 >= 6 && x + 1 - y >= 2, k = won ? '' : last(a, b) ? 'us' : last(b, a) ? 'them' : a >= 5 && a === b ? 'deuce' : '', same = k === brink; brink = k;
+    const won = Math.max(a, b) >= goal && Math.abs(a - b) >= 2, last = (x, y) => x + 1 >= goal && x + 1 - y >= 2, k = won ? '' : last(a, b) ? 'us' : last(b, a) ? 'them' : a >= goal - 1 && a === b ? 'deuce' : '', same = k === brink; brink = k;
     $('board').dataset.brink = k; SOUND.scene('match', k ? 1 : loud); if (!k || same) return false; const f = SQUAD.season().final;
     await SCENE.beat(...(k === 'us' ? [f ? '우승까지 한 점!' : '매치 포인트!', '한 점이면 이긴다', '#ffd23f', true] : k === 'them' ? ['벼랑 끝!', '한 점이면 진다', '#9cc8ff'] : ['듀스!', '두 점 앞서야 끝난다', '#ffffff', true])); return true;
   }
@@ -85,6 +88,12 @@
   const P = PLAYERS, gcls = p => { const g = P.grade(p.pot), n = P.GRADE.indexOf(g); return `g-${g[0]}${n > 9 ? ' gold' : ''}${n > 10 ? ' shine' : ''}${n > 11 ? ' ss' : ''}`; }, badge = p => { const g = P.grade(p.pot); return `<em class="g ${gcls(p)}" aria-label="잠재력 ${g}">${g}</em>`; }, img = p => `<img alt="" data-p="${p.id}">`;
   const code = k => `<abbr class="ps">${D.posCode[k]}</abbr>`, pos = k => `${code(k)} ${D.posName[k]}`; // 포지션은 영어 약어와 우리말을 함께 보여 준다
   const sets = `<div class="set"><label><input type="checkbox" id="sfx">효과음</label><label><input type="checkbox" id="bgm">배경음</label><label><input type="checkbox" id="shake">화면 흔들림</label><label><input type="checkbox" id="tense">긴장 모드 (6초 안에 선택)</label></div>`;
+  // 노래 고르기: 누른 곡부터 나오고, 끝나면 다음 곡으로 이어진다
+  const songs = `<div class="sgs"><h3>노래</h3><p class="tip2">누른 노래부터 차례로 나옵니다.</p>${[0, 3, 1, 4, 2, 5].map(i => `<button data-song="${i}"><i aria-hidden="true"></i>${SOUND.TITLES[i]}</button>`).join('')}</div>`;
+  function playlist() {
+    const l = [...$('cover').querySelectorAll('[data-song]')], show = () => { const at = SOUND.song().no - 1; l.forEach(b => b.setAttribute('aria-pressed', opt.bgm && +b.dataset.song === at)); }; show(); SOUND.changed = show; $('bgm').addEventListener('change', show);
+    l.forEach(b => { b.onclick = () => { if (!opt.bgm) { opt.bgm = $('bgm').checked = true; save(); apply(); } SOUND.choose(+b.dataset.song); show(); }; }); // 배경음을 꺼 두었으면 켠다
+  }
   const files = `<div class="sv2"><button id="svo">저장 파일 만들기</button><button id="svi">저장 파일 불러오기</button><input type="file" id="svf" accept=".json,application/json" hidden><button id="del">삭제하기</button></div><p class="tip2" id="svt" aria-live="polite">${matchMedia('(display-mode:standalone)').matches || navigator.standalone ? '폰을 바꿀 때 저장 파일로 옮길 수 있습니다.' : '아이폰은 공유 단추의 “홈 화면에 추가”로 주소창 없이 넓게 할 수 있습니다. 홈 화면 앱은 처음부터 시작하므로, 먼저 저장 파일을 만들어 그 앱에서 불러오세요.'}</p>`;
   const power = () => Math.round(SQUAD.power());
   // 처음 시작할 때 한 번 묻는다. 첫 화면에서 이름을 눌러 바꿀 수 있다
@@ -96,16 +105,16 @@
   function hello() {
     const first = !SQUAD.coach(), c = CLUB.get(); SOUND.scene('desk');
     const team = `<label class="fl">팀 이름<input id="club" class="inp" maxlength="7" autocomplete="off" enterkeyhint="done" value="${c.name}"></label><div class="wear"><div id="shirt"></div><div><div class="cols" role="group" aria-label="유니폼 색">${CLUB.COLORS.map((k, i) => `<button data-c="${i}" aria-label="${k.name}" style="background:${k.main}"></button>`).join('')}</div><div class="pats" role="group" aria-label="유니폼 무늬">${CLUB.PATTERNS.map((n, i) => `<button data-t="${i}">${n}</button>`).join('')}</div></div></div>`;
-    cover(`${first ? `${gymArt()}<h1>${D.title.replace(' ', ' <br>')}</h1><p class="tx">${SEASON.LEAGUES[0].open} 남은 선수는 여섯 명뿐이다.</p><p>감독님, 성함이?</p>` : '<div class="bar"><button data-go="home">뒤로</button><h2>우리 팀</h2></div><label class="fl" for="coach">감독 이름</label>'}<input id="coach" class="inp" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="감독 이름 (8자까지)" aria-label="감독 이름" value="${SQUAD.coach()}">${first ? '' : team}<button class="go2">${first ? '취임하기' : '저장'}</button>${first ? '' : sets + files + '<p class="fict">이 게임의 팀과 인물은 모두 지어낸 것입니다. 실제 팀, 선수와 관계가 없습니다.</p>'}`, run);
+    cover(`${first ? `${gymArt()}<h1>${D.title.replace(' ', ' <br>')}</h1><p class="tx">${SEASON.LEAGUES[0].open} 남은 선수는 여섯 명뿐이다.</p><p>감독님, 성함이?</p>` : '<div class="bar"><button data-go="home">뒤로</button><h2>우리 팀</h2></div><label class="fl" for="coach">감독 이름</label>'}<input id="coach" class="inp" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="감독 이름 (8자까지)" aria-label="감독 이름" value="${SQUAD.coach()}">${first ? '' : team}<button class="go2">${first ? '취임하기' : '저장'}</button>${first ? '' : sets + songs + files + '<p class="fict">이 게임의 팀과 인물은 모두 지어낸 것입니다. 실제 팀, 선수와 관계가 없습니다.</p>'}`, run);
     const e = $('cover'), i = $('coach'), ok = () => { if (!SQUAD.setCoach(i.value)) { i.placeholder = '이름을 적어 주세요'; i.focus(); return; } document.activeElement?.blur(); if (!first) { SQUAD.setClub({ ...c, name: $('club').value }); paint(); SCENE.boards(); } home(); };
-    e.querySelector('.go2').onclick = ok; e.querySelectorAll('.inp').forEach(x => { x.onkeydown = v => { if (v.key === 'Enter' && !v.isComposing) ok(); }; }); if (first) { e.classList.add('first'); greet(); return; } e.classList.add('club'); saves();
+    e.querySelector('.go2').onclick = ok; e.querySelectorAll('.inp').forEach(x => { x.onkeydown = v => { if (v.key === 'Enter' && !v.isComposing) ok(); }; }); if (first) { e.classList.add('first'); greet(); return; } e.classList.add('club'); saves(); playlist();
     const show = () => { $('shirt').innerHTML = shirt(c.color, c.pat); e.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.c === c.color)); e.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.t === c.pat)); e.style.background = CLUB.COLORS[c.color].bar; }; show();
     e.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { c.color = +b.dataset.c; show(); }; }); e.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { c.pat = +b.dataset.t; show(); }; });
   }
   // 저장 파일. 공유 창을 쓸 수 있으면 그쪽(홈 화면 앱에서도 된다), 아니면 내려받기
   function saves() {
     const say = t => { $('svt').textContent = t; }; let got = null;
-    $('svo').onclick = async () => { const n = `오늘부터감독_${SQUAD.day()}일차.json`, f = new File([SQUAD.dump()], n, { type: 'application/json' }); try { if (navigator.canShare?.({ files: [f] }) && navigator.maxTouchPoints) await navigator.share({ files: [f] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); } say('저장 파일을 만들었습니다.'); } catch (x) { if (x.name !== 'AbortError') say('파일을 만들지 못했습니다. ' + x.message); } };
+    $('svo').onclick = async () => { const n = `오늘부터배구감독_${SQUAD.day()}일차.json`, f = new File([SQUAD.dump()], n, { type: 'application/json' }); try { if (navigator.canShare?.({ files: [f] }) && navigator.maxTouchPoints) await navigator.share({ files: [f] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); } say('저장 파일을 만들었습니다.'); } catch (x) { if (x.name !== 'AbortError') say('파일을 만들지 못했습니다. ' + x.message); } };
     $('del').hidden = !SQUAD.coach(); $('del').onclick = () => {
       const b = $('del'); if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '정말 삭제하기'; return say(`선수 ${SQUAD.all().length}명과 모든 기록이 사라지고 되돌릴 수 없습니다. 남기려면 먼저 저장 파일을 만드세요.`); }
       if (!SQUAD.wipe()) return say('삭제하지 못했습니다. 게임을 닫았다가 다시 시도해 주세요.'); cover('<h1>삭제했습니다</h1><p class="tx">게임을 완전히 닫고 다시 접속하면 새로운 여섯 명을 만납니다.</p>'); $('cover').classList.add('bye');
@@ -163,10 +172,10 @@
     const c = SQUAD.scout(), at = k => SQUAD.starters().find(s => s[0] === k)[1], e = $('cover'), gold = SQUAD.all().filter(p => P.grade(p.pot)[0] === 'S').length, by = (a, b) => b.pot - a.pot, done = SQUAD.trained(), them = foe(), v = SQUAD.visit(), news1 = SQUAD.paper(); // v: 찾아온 선수. 이야기를 나누기 전까지 명패 자리에 나온다
     cover(`<div class="top">${v ? `<button class="knock" data-go="visit"><span class="f">${img(v.p)}</span><span><b>${v.p.name}</b>${v.of ? `이야기 ${v.part}/${v.of}` : '할 말이 있대요'}</span><i aria-hidden="true">…</i></button>` : `<button class="plate${SQUAD.cups()[3] ? ' top1' : ''}" aria-label="우리 팀과 설정"><span><small>${SQUAD.title()}</small><b${SQUAD.coach().length > 5 ? ' class="lg"' : ''}>${SQUAD.coach()}</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19z"/></svg></button>`}${MUTE}<button class="bookb" data-go="book" aria-label="도감 ${SQUAD.count().join('/')}"><b>도감</b>${SQUAD.count().join('/')}</button></div>
       <button class="board2" data-go="manage"><span class="hd"><b class="tag">팀 관리</b>${shelf()}<span>S 이상 <b class="num">${gold}</b>명 · 전력 <b class="num">${power()}</b></span></span>
-        <span class="six">${COURT.map(at).map((p, i) => `<span class="mg6">${disc(p)}<u>${p.no}</u><small>${code(COURT[i])}${p.name}</small></span>`).join('')}</span>
+        <small class="pot6">동그라미는 잠재력 등급 (앞으로 클 수 있는 크기)</small><span class="six">${COURT.map(at).map((p, i) => `<span class="mg6">${disc(p)}<u>${p.no}</u><small>${code(COURT[i])}${p.name}</small></span>`).join('')}</span>
         <span class="sub6"><small>후보</small>${SQUAD.bench().sort(by).map(disc).join('')}<small class="body">몸 상태 <b class="b${SQUAD.form()}">${SQUAD.body()}</b></small></span></button>
       <div class="low${news1 ? ' has' : ''}">${news1 ? `<button class="clip ${news1.win ? 'np' : 'memo'}" aria-label="${news1.win ? '어제 신문' : '선수가 남긴 쪽지'} 보기">${news1.win ? `<b>${news1.title}</b><i></i><i></i><i></i>` : `<b>감독님께</b><i></i><i></i>`}</button>` : ''}<button class="note" data-go="scout"><span>${Object.values(c.list).flat().some(SQUAD.gem) ? '★ 기다리는 원석 ' + Object.values(c.list).flat().filter(SQUAD.gem).length + '명' : '오늘 볼 선수'}</span><span>· 후보 ${Object.values(c.list).flat().length}명</span>${Object.values(c.list).flat().some(p => p.star) ? '<span>· 이야기 선수!</span>' : ''}<span>· 영입 ${c.sign}번</span><em aria-hidden="true">?</em><b class="tag">스카우트</b></button>
-        <div class="cal"><button class="rk" data-go="ranks">${((s, l) => s.final ? `${l.short} 결승!` : s.g ? `${l.short} ${s.g + 1}/${l.games} · ${SEASON.rank(s)}위` : `${l.name} ${s.g + 1}/${l.games}`)(SQUAD.season(), SEASON.league(SQUAD.season()))}</button><button class="trn" data-go="training" ${done ? 'disabled' : ''}>${done ? (TR[done] || '훈련') + ' 완료' : '오늘의 훈련' + (SQUAD.buds().length ? '<em>개화 직전!</em>' : '')}</button><b>${them.name}</b><span>${them.habit}</span><button class="go">경기 시작</button></div></div>`, run);
+        <div class="cal"><button class="rk" data-go="ranks">${((s, l) => s.final ? `${l.short} 결승! ${SEASON.goal(s)}점` : s.g ? `${l.short} ${s.g + 1}/${l.games} · ${SEASON.rank(s)}위` : `${l.name} ${s.g + 1}/${l.games}`)(SQUAD.season(), SEASON.league(SQUAD.season()))}</button><button class="trn" data-go="training" ${done ? 'disabled' : ''}>${done ? (TR[done] || '훈련') + ' 완료' : '오늘의 훈련' + (SQUAD.buds().length ? '<em>개화 직전!</em>' : '')}</button><b>${them.name}</b><span>${them.habit}</span><button class="go">경기 시작</button></div></div>`, run);
     if (v && knocked !== SQUAD.day()) { knocked = SQUAD.day(); SOUND.play('knock'); }
     if (news1) e.querySelector('.clip').onclick = () => pop(news1.win ? `<div class="npr"><small>동네 체육 신문<span>${news1.day}일차 소식</span></small><h3>${news1.title}</h3><div><span class="f">${img(news1.p)}</span><p>${news1.text}</p></div></div>` : `<div class="mmo"><p>${news1.text}</p><span>${img(news1.p)} ${news1.from}</span></div>`);
     e.classList.add('desk'); if (!v) e.querySelector('.plate').onclick = hello; if (!Q.has('manual')) for (const p of SQUAD.all()) SCENE.photo(p).catch(console.error); // 경기 중에는 얼굴을 찍을 수 없어 여기서 미리 찍어 둔다
@@ -181,18 +190,21 @@
   function manage() { pick = null; note = ''; draw(); }
   function draw() {
     const e = $('cover'), top = e.scrollTop, sel = pick && SQUAD.get(pick), slot = sel && SQUAD.slotOf(pick), at = k => SQUAD.starters().find(s => s[0] === k)[1];
-    // 선발을 골랐으면 후보마다 그 자리에 섰을 때의 차이를 보여 준다
-    const diff = p => { if (!slot) return ''; const now = Object.fromEntries(SQUAD.starters().map(([k, q]) => [k, q.id])), d = Math.round((SQUAD.power({ ...now, [slot]: p.id }) - SQUAD.power(now)) * 6); /* 인연이 생기거나 끊기는 몫까지 */ return `<span class="df ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</span>`; };
-    const card = (p, k) => `<button class="pc${pick === p.id ? ' on' : ''}" data-id="${p.id}" aria-pressed="${pick === p.id}"><span class="f">${img(p)}${badge(p)}</span><b>${p.name}</b><small>${pos(k || main(p))} <i>${Math.round(P.rate(p, k || main(p)) + (k && SQUAD.linked().includes(p.id) ? STARS.PLUS : 0))}</i></small>${k && off(p, k) ? '<span class="warn">낯선 자리</span>' : !k ? diff(p) : ''}${SQUAD.linked().includes(p.id) ? '<span class="lk" role="img" aria-label="인연">♥</span>' : ''}</button>`;
-    const q = sel && P.play(sel, slot || main(sel)), info = sel ? `<div class="who"><div><b>${sel.name}</b> ${sel.no}번 · ${pos(main(sel))} · ${sel.h}cm<br>${sel.star ? `<em class="tt">${sel.star}</em>` : sel.from}${slot && off(sel, slot) ? ` · <u>${D.posName[slot]} 자리가 낯설어 능력치 −12%</u>` : ''}</div>${badge(sel)}</div>
+    // 한 명을 고르면 바꿀 수 있는 선수마다 교체 표시와, 바꿨을 때 전력이 얼마나 달라지는지 보여 준다
+    const diff = (p, k) => { if (!sel || p === sel || (!slot && !k)) return ''; const now = Object.fromEntries(SQUAD.starters().map(([k, q]) => [k, q.id])), d = Math.round((SQUAD.power({ ...now, ...(slot && { [slot]: p.id }), ...(k && { [k]: pick }) }) - SQUAD.power(now)) * 6); /* 인연이 생기거나 끊기는 몫까지 */ return `<span class="chg ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">⇄ 교체 <i>${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</i></span>`; };
+    const card = (p, k) => `<button class="pc${pick === p.id ? ' on' : ''}" data-id="${p.id}" aria-pressed="${pick === p.id}"><span class="f">${img(p)}${badge(p)}${pick === p.id ? '<span class="chg me">선택됨</span>' : diff(p, k)}</span><b>${p.name}</b><small>${code(k || main(p))} 실력 <i>${Math.round(P.rate(p, k || main(p)) + (k && SQUAD.linked().includes(p.id) ? STARS.PLUS : 0))}</i></small>${k && off(p, k) ? '<span class="warn">낯선 자리</span>' : ''}${SQUAD.linked().includes(p.id) ? '<span class="lk" role="img" aria-label="인연">♥</span>' : ''}</button>`;
+    // 지금 실력과, 능력치가 모두 한계까지 자랐을 때의 실력
+    const skillNow = sel && Math.round(P.rate(sel, slot || main(sel))), skillMax = sel && Math.max(skillNow, Math.round(P.limit(sel) * (slot && off(sel, slot) ? .88 : 1)));
+    const q = sel && P.play(sel, slot || main(sel)), info = sel ? `<div class="who"><div><b>${sel.name}</b> ${sel.no}번 · ${pos(main(sel))} · ${sel.h}cm<br>${sel.star ? `<em class="tt">${sel.star}</em>` : sel.from}${slot && off(sel, slot) ? ` · <u>${D.posName[slot]} 자리가 낯설어 능력치 −12%</u>` : ''}</div><div class="ptl"><small>잠재력</small>${badge(sel)}</div></div><div class="now">실력 <b class="num">${skillNow}</b> → 최대 <b class="num">${skillMax}</b></div>
       <dl>${P.KEYS.map(k => `<div><dt>${P.STAT[k]}</dt><dd><i style="width:${Math.min(100, q[k])}%"></i><u style="left:${Math.max(P.limit(sel), sel[k])}%"></u></dd><span>${q[k]}</span></div>`).join('')}</dl>${record(sel)}${skill(sel)}${bond(sel)}<div class="pace">성장 속도 <b>${P.pace(sel)}</b> · 흰 선은 성장 한계${slot ? '' : ' · 후보는 절반 속도'}</div>${slot ? '' : '<button class="out">내보내기</button>'}` : `<p>${note || '선수를 누르면 능력치가 보이고, 이어서 다른 선수를 누르면 자리를 바꿉니다.'}</p>`;
-    cover(`<div class="bar"><button data-go="home" aria-label="처음으로">뒤로</button><h2>팀 관리</h2><button data-go="hello">유니폼</button><span>전력 <b class="num">${power()}</b></span></div>
+    cover(`<div class="bar"><button data-go="home" aria-label="처음으로">뒤로</button><h2>팀 관리</h2><button data-go="hello">유니폼</button><span>전력 <b class="num">${power()}</b></span></div>${sel ? `<div class="swp" role="status"><span><b>${sel.name}</b> <em>⇄</em> 바꿀 선수를 누르세요</span><button id="undo">취소</button></div>` : ''}
       <div class="court">${COURT.map(k => card(at(k), k)).join('')}</div><div class="info" aria-live="polite">${info}</div>
       <div class="bar"><h3>후보 ${SQUAD.bench().length}명</h3><button id="best">추천 편성</button></div><div class="bench">${SQUAD.bench().map(p => card(p)).join('')}</div><button class="go">이대로 경기 시작</button>`, run);
     e.classList.add('mg'); e.scrollTop = top; $('best').onclick = () => { const a = power(), moved = SQUAD.best(), b = power(); pick = null; note = moved ? `추천 편성으로 바꿨습니다. 전력 ${a}${b === a ? '' : ' → ' + b}` : '지금 편성이 가장 좋습니다.'; draw(); };
     e.querySelectorAll('.pc').forEach(b => { b.onclick = () => {
       const id = b.dataset.id; if (!pick || (!SQUAD.slotOf(pick) && !SQUAD.slotOf(id) && pick !== id)) pick = id; else if (pick === id) pick = null; else { const a = SQUAD.get(pick), c = SQUAD.get(id); SQUAD.swap(pick, id); note = `${a.name}, ${c.name} 자리를 바꿨습니다.`; pick = null; } const y = b.getBoundingClientRect().top; draw(); e.scrollTop += (e.querySelector(`.pc[data-id="${id}"]`)?.getBoundingClientRect().top ?? y) - y; // 설명이 길어져도 누른 카드는 제자리에 있다
     }; });
+    if (sel) $('undo').onclick = () => { pick = null; draw(); };
     // 내보내기는 두 번 눌러야 한다
     const out = e.querySelector('.out'); if (out) out.onclick = () => { if (!out.dataset.sure) { out.dataset.sure = 1; out.textContent = sel.star ? '다시는 만날 수 없습니다. 한 번 더 누르면 내보내기' : '정말 내보낼까요? 한 번 더 누르세요'; return; } const n = SQUAD.get(pick).name; SQUAD.release(pick); pick = null; note = `${n} 선수를 내보냈습니다.`; draw(); };
   }
@@ -217,12 +229,13 @@
     e.querySelectorAll('[data-eye]').forEach(b => { b.onclick = () => { const p = SQUAD.candidate(b.dataset.eye), t = e.scrollTop; if (SQUAD.peek(p.id)) { SOUND.play('reveal'); fresh = p.id; note = `${p.name}의 잠재력은 ${P.grade(p.pot)}.`; } look(); e.scrollTop = t; }; });
     e.querySelectorAll('[data-talk]').forEach(b => { b.onclick = () => { const p = SQUAD.candidate(b.dataset.talk); if (SQUAD.talk(p.id)) speak(p); }; });
   }
-  // ---------- 도감 ---------- 만났든 못 만났든 모두 등급이 높은 순서로 늘어놓는다. 못 만난 선수는 등급만 보인다. 누르면 설명이 뜬다
+  // ---------- 도감 ---------- 정해진 선수(숫자에 세는 선수)와 직접 발굴한 선수를 나누어, 만났든 못 만났든 등급이 높은 순서로 늘어놓는다. 못 만난 선수는 등급만 보인다. 누르면 설명이 뜬다
   function book() {
     const from = $('cover').classList.contains('desk') ? 'home' : 'scout', b = SQUAD.book(), [n, all] = SQUAD.count(), e = $('cover');
-    const have = [...b.first, ...b.stars.filter(s => s.own).map(s => s.p), ...b.more].sort((x, y) => y.pot - x.pot), list = [...have.map(p => ({ p, own: true })), ...b.stars.filter(s => !s.own).map(s => ({ p: s.p }))].sort((x, y) => P.GRADE.indexOf(P.grade(y.p.pot)) - P.GRADE.indexOf(P.grade(x.p.pot)) || !!y.own - !!x.own || y.p.pot - x.p.pot);
-    cover(`<div class="bar"><button data-go="${from}">뒤로</button><h2>도감</h2><span><b class="num">${n}</b> / ${all}</span></div>
-      <div class="bks">${list.map(({ p, own }, i) => own ? `<button class="bk" data-i="${i}"><span class="f">${img(p)}${badge(p)}</span><b>${p.name}</b><small>${pos(p.main || p.pos)}${SQUAD.get(p.id) ? '' : ' · 떠남'}</small></button>` : `<button class="bk no" data-i="${i}"><span class="f">?${badge(p)}</span><b>???</b><small>${pos(p.pos)}</small></button>`).join('')}</div>`, run); e.classList.add('mg');
+    const sort = l => l.sort((x, y) => P.GRADE.indexOf(P.grade(y.p.pot)) - P.GRADE.indexOf(P.grade(x.p.pot)) || !!y.own - !!x.own || y.p.pot - x.p.pot), star = sort([...b.first.map(p => ({ p, own: true })), ...b.stars]), list = [...star, ...sort(b.more.map(p => ({ p, own: true })))];
+    const cell = ({ p, own }, i) => own ? `<button class="bk" data-i="${i}"><span class="f">${img(p)}${badge(p)}</span><b>${p.name}</b><small>${pos(p.main || p.pos)}${SQUAD.get(p.id) ? '' : ' · 떠남'}</small></button>` : `<button class="bk no" data-i="${i}"><span class="f">?${badge(p)}</span><b>???</b><small>${pos(p.pos)}</small></button>`, cells = list.map(cell);
+    cover(`<div class="bar"><button data-go="${from}">뒤로</button><h2>도감</h2></div><div class="bar"><h3>이야기 선수</h3><span><b class="num">${n}</b> / ${all}명</span></div>
+      <div class="bks">${cells.slice(0, star.length).join('')}</div>${b.more.length ? `<div class="bar"><h3>직접 발굴한 선수</h3><span><b class="num">${b.more.length}</b>명</span></div><div class="bks">${cells.slice(star.length).join('')}</div>` : ''}`, run); e.classList.add('mg');
     e.querySelectorAll('.bk').forEach(c => { const { p, own } = list[c.dataset.i]; c.onclick = () => own ? known(p) : pop(`<h3>아직 못 만난 선수 ${badge(p)}</h3><p><em class="tt">${p.star}</em></p><p>${PLACE[STARS.get(p.id).place][0]}에서 만날 수 있다.</p>`); });
     function known(p) {
       const s = STARS.get(p.id), f = STARS.FIRST[p.id], end = TALES.ending(p), k = SKILLS.of(p);
@@ -324,8 +337,8 @@
     SOUND.play('bloom'); const p = g.p, { from, to, up } = g.bloom, gc = x => gcls({ pot: 35 + P.GRADE.indexOf(x) * 5 });
     cover(`<div class="fx" aria-hidden="true"><div class="ray"></div>${petals(16)}</div>
       <h1>개화!</h1><div class="bf">${img(p)}</div><p class="bn"><b>${p.name}</b> ${pos(p.main || p.pos)}</p>
-      <div class="bg"><span class="g ${gc(from)}">${from}</span><u>→</u><span class="g new ${gc(to)}">${to}</span></div>
-      <blockquote>“${WOKE[p.look.mood]}”</blockquote><p>${Object.entries(up).map(([k, n]) => `${P.STAT[k]} <b class="num">+${n}</b>`).join(' · ')} · 이제 더 빨리 자란다</p>${skill(p)}<button class="go2">${label}</button>`, run);
+      <div class="bg">${from === to ? '' : `<span class="g ${gc(from)}">${from}</span><u>→</u>`}<span class="g new ${gc(to)}">${to}</span></div>
+      <blockquote>“${WOKE[p.look.mood]}”</blockquote><p>${Object.entries(up).map(([k, n]) => `${P.STAT[k]} <b class="num">+${n}</b>`).join(' · ')}${from === to ? '' : ' · 이제 더 빨리 자란다'}</p>${skill(p)}<button class="go2">${label}</button>`, run);
     $('cover').classList.add('blm'); $('cover').querySelector('.go2').onclick = e => { e.target.disabled = true; next(); };
   }
   function grown(kind) {

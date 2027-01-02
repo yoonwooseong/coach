@@ -6,9 +6,9 @@
       open: '체육관이 곧 문을 닫는다. 동네 리그 우승컵을 가져오면 구청도 생각을 바꾸겠다고 했다.', win: '구청 직원이 우승컵을 한참 들여다보더니 철거 서류를 도로 가방에 넣었다. 체육관 불은 내년에도 켜진다.' },
     { name: '실업 리그', short: '실업', teams: ['b1', 't3', 'b2', 'b3', 'b4', 't2'], games: 6, up: .8, cap: 420, base: .24, loud: .55,
       open: '실업 리그에서 초대장이 왔다. 이제 상대는 배구로 월급을 받는 사람들이다.', win: '이름도 없던 동네 팀이 실업 리그 맨 위에 섰다. 기자가 처음으로 선수들 이름을 하나하나 받아 적었다.' },
-    { name: '도전컵', short: '도전컵', teams: ['c1', 'c2', 'b4', 'c3', 't2', 'c4'], games: 6, up: 2, cap: 760, base: .3, loud: .75,
+    { name: '도전컵', short: '도전컵', teams: ['c1', 'c2', 'b4', 'c3', 't2', 'c4'], games: 6, up: 1.8, cap: 760, base: .3, loud: .75,
       open: '프로 2군과 실업 강호가 모이는 도전컵. 여기서 우승하면 프로 연맹이 우리를 받아 줄지 투표한다.', win: '연맹 회의실에서 손이 하나둘 올라갔다. 돈이 아니라 실력으로 프로의 문을 연 첫 팀이 되었다.' },
-    { name: '프로 리그', short: '프로', teams: ['d1', 'd2', 'd3', 't4', 'd4', 't5'], games: 12, up: 3, cap: 1180, base: .34, loud: 1,
+    { name: '프로 리그', short: '프로', teams: ['d1', 'd2', 'd3', 't4', 'd4', 't5'], games: 12, up: 2.2, cap: 1180, base: .34, loud: 1,
       open: '드디어 프로 리그. 문 닫을 뻔한 체육관의 이름이 전광판에 뜬다. 남은 우승컵은 하나다.', win: '문 닫을 뻔한 동네 체육관에서 시작한 팀이 가장 높은 곳에 섰다. 아무도 부르지 않던 이름들이 오늘은 체육관에 울려 퍼진다.' }
   ];
   const LAST = LEAGUES.length - 1, league = s => LEAGUES[s.lv], teams = s => league(s).teams.map(team), team = id => G.RIVALS.LIST.find(t => t.id === id);
@@ -36,5 +36,7 @@
   const ending = s => s.over === 1 ? [`${league(s).name} 우승`, league(s).win] : END[s.over >= 5 ? 5 : s.over === 4 ? 3 : s.over];
   // 감독 직함: 리그를 따라 오르고, 프로 리그에서 우승하면 챔피언
   const title = (lv, champ) => `${champ ? '챔피언' : ['동네', '실업', '도전자', '프로'][lv]} 감독`;
-  G.SEASON = { title, LEAGUES, LAST, league, next, hard, fresh, foe, table, rank, play, fans, crowd, ending };
+  // 몇 점을 먼저 내면 이기는지: 결승만 8점
+  const goal = s => s.final ? 8 : 6;
+  G.SEASON = { goal, title, LEAGUES, LAST, league, next, hard, fresh, foe, table, rank, play, fans, crowd, ending };
 })(globalThis);

@@ -21,15 +21,17 @@
     if (!buf[n]) return; const s = ctx.createBufferSource(); s.buffer = buf[n]; s.connect(ctx.destination); s.onended = () => live.delete(s); live.add(s); s.start();
   }
   // 노래: 경기가 아닐 때 여섯 곡이 차례로 나온다. 한 곡씩만 받고, 경기에 다녀오면 멈춘 데부터 잇고, 다음에 접속하면 다음 곡부터 나온다
-  const SONGS = 6, NO = 'wonseok.song'; let song = null, no = 0, busy = false, next = null; try { no = (+localStorage.getItem(NO) || 0) % SONGS; } catch {}
+  const TITLES = ['불 끄지 마', '여섯 점이면 돼', '이름을 불러 줘', '불 끄지 마 2', '여섯 점이면 돼 2', '이름을 불러 줘 2'], SONGS = TITLES.length, NO = 'wonseok.song'; let song = null, no = 0, busy = false, next = null; try { no = (+localStorage.getItem(NO) || 0) % SONGS; } catch {}
   const grab = i => get('song' + (i + 1)), singing = () => want.has('song') && on.bgm && !document.hidden;
   async function sing() {
     if (!song) { song = new Audio(); song.onended = () => { no = (no + 1) % SONGS; change(); }; song.ontimeupdate = () => { if (!next && song.duration - song.currentTime < 25) { const i = (no + 1) % SONGS; next = { i, b: grab(i).catch(e => { fail(e); return null; }) }; } }; } // 끝나기 조금 전에 다음 곡을 받아 둔다
     if (!song.src) return singing() && change(); if (singing()) { if (song.paused && touched) song.play()?.catch(() => {}); } else if (!song.paused) song.pause();
   }
   async function change() {
-    if (busy) return; busy = true; try { const b = (next?.i === no && await next.b) || await grab(no); next = null; const was = song.src; song.src = URL.createObjectURL(b); if (was) URL.revokeObjectURL(was); try { localStorage.setItem(NO, (no + 1) % SONGS); } catch {} busy = false; sing(); } catch (e) { busy = false; next = null; fail(e); setTimeout(() => { if (singing()) change(); }, 20000); }
+    if (busy) return; busy = true; const i = no; G.SOUND.changed?.(); try { const b = (next?.i === i && await next.b) || await grab(i); next = null; if (i !== no) { busy = false; return change(); } /* 받는 동안 다른 곡을 골랐다 */ const was = song.src; song.src = URL.createObjectURL(b); if (was) URL.revokeObjectURL(was); try { localStorage.setItem(NO, (no + 1) % SONGS); } catch {} busy = false; sing(); } catch (e) { busy = false; next = null; fail(e); setTimeout(() => { if (singing()) change(); }, 20000); }
   }
+  // 설정에서 고른 노래를 바로 튼다. 끝나면 그다음 곡으로 이어진다
+  function choose(i) { no = i; if (!song) sing(); else change(); G.SOUND.changed?.(); }
   // 계속 나는 소리는 지금 있어야 할 것만 남긴다
   function sync() { if (song || singing()) sing(); for (const n of LOOP) { const a = loops[n]; if (!a) continue; const yes = want.has(n) && !document.hidden && (MUSIC.includes(n) ? on.bgm : on.sfx); if (yes && a.paused && touched) a.play()?.catch(() => {}); else if (!yes && !a.paused) a.pause(); } }
   document.addEventListener('visibilitychange', sync); addEventListener('pagehide', () => { song?.pause(); for (const n of LOOP) loops[n]?.pause(); });
@@ -39,5 +41,5 @@
     want.clear(); for (const n of now) { want.add(n); if (n !== 'song') load(n); } sync();
   }
   const set = o => { Object.assign(on, o); if (!on.sfx) { for (const s of live) try { s.stop(); } catch {} for (const n in spare) spare[n].pause(); } sync(); };
-  G.SOUND = { play, scene, set, on, count, want, loops, buf, cheer: () => play('cheer' + level), aww: () => play('aww' + Math.min(2, level)), ready, song: () => ({ no: no + 1, at: song?.currentTime || 0, len: song?.duration || 0, on: !!song && !song.paused, el: song }), state: () => `${old ? 'audio' : ctx.state}` };
+  G.SOUND = { TITLES, choose, changed: null, play, scene, set, on, count, want, loops, buf, cheer: () => play('cheer' + level), aww: () => play('aww' + Math.min(2, level)), ready, song: () => ({ no: no + 1, at: song?.currentTime || 0, len: song?.duration || 0, on: !!song && !song.paused, el: song }), state: () => `${old ? 'audio' : ctx.state}` };
 })(globalThis);

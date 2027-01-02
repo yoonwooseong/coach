@@ -4,11 +4,11 @@
   const Q = typeof location === 'undefined' ? new Map() : new URLSearchParams(location.search), test = Q.has('seed'); // 시드로 시험할 때는 저장을 읽지도 쓰지도 않는다
   let S;
   // 창단 선수 여섯 명 뽑기: 사연이 있는 선수(STARS.OLD)는 한 사람마다 열에 셋, 나머지 자리는 새로 만든다. 실력은 누가 나와도 비슷하게 맞춘다
-  // S 이상은 없는 때가 84%, 한 명 14%, 두 명 2%이고 세 명부터는 없다. 그 자리는 문지오 35%, 윤채아 8%, 나머지는 새 선수(S 78%, S+ 17%, SS 5%)
+  // S 이상은 없는 때가 90%, 한 명 9%, 두 명 1%이고 세 명부터는 없다. 그 자리는 문지오 35%, 윤채아 8%, 나머지는 새 선수(S 78%, S+ 17%, SS 5%)
   // S 이상이 아닌 선수는 C+에서 A+까지의 카드를 나눠 가진다(A 이상이 적어도 한 명)
   const CARD = [62, 67, 67, 72, 77, 82], LOW = 84;
   function draft(R, rivals) {
-    const r0 = R(), n = r0 < .02 ? 2 : r0 < .16 ? 1 : 0, out = [], big = [], copy = ({ want, ask, place, ...p }) => ({ ...p, look: { ...p.look } });
+    const r0 = R(), n = r0 < .01 ? 2 : r0 < .1 ? 1 : 0, out = [], big = [], copy = ({ want, ask, place, ...p }) => ({ ...p, look: { ...p.look } });
     for (let i = 0; i < n; i++) { const r = R(), v = G.STARS.get(r < .35 ? 'h2' : G.STARS.RARE); if (r < .43 && !out.some(p => p.id === v.id)) out.push(copy(v)); else { const q = R(); big.push(q < .05 ? 97 : q < .22 ? 92 : 87); } }
     for (const p of G.STARS.OLD) if (p.pot <= LOW && R() < .3 && !out.some(q => q.pos === p.pos) && SLOT.length - out.length > big.length) out.push(copy(p));
     const cards = CARD.slice(); for (const p of out) { const i = cards.indexOf(p.pot); if (i >= 0) cards.splice(i, 1); } while (cards.length > SLOT.length - out.length - big.length) cards.splice(Math.floor(R() * (cards.length - 1)), 1); // 가장 좋은 카드는 남긴다
@@ -88,8 +88,8 @@
     // 이야기 선수: 첫날은 꼭, 그 뒤로는 열 번에 일곱 번꼴로 한 명이 마지막 자리에 나타난다
     const R2 = G.ENGINE.rng(S.seed + S.week * 15485863), names = seen.map(p => p.name), pool = [...G.STARS.ALL, ...(S.lot ? G.STARS.OLD : [])].filter(p => p.id !== G.STARS.RARE && open.includes(p.place) && !(S.found || []).includes(p.id) && !seen.some(q => q.id === p.id) && !names.includes(p.name));
     if (pool.length && (S.week === 1 || R2() < .72)) { const p = G.STARS.pick(R2, pool); list[p.place][list[p.place].length - 1] = { ...p, look: { ...p.look } }; }
-    // 윤채아(s25)는 너무 드문 등급이라 확률을 따로 둔다: 첫날부터 하루 6%
-    const v = G.STARS.get(G.STARS.RARE); if (open.includes(v.place) && !(S.found || []).includes(v.id) && !seen.some(q => q.id === v.id || q.name === v.name) && G.ENGINE.rng(S.seed + S.week * 86028157)() < .06) list[v.place][list[v.place].length - 2] = { ...v, look: { ...v.look } };
+    // 윤채아(s25)는 너무 드문 등급이라 확률을 따로 둔다: 첫날부터 하루 3%
+    const v = G.STARS.get(G.STARS.RARE); if (open.includes(v.place) && !(S.found || []).includes(v.id) && !seen.some(q => q.id === v.id || q.name === v.name) && G.ENGINE.rng(S.seed + S.week * 86028157)() < .03) list[v.place][list[v.place].length - 2] = { ...v, look: { ...v.look } };
     S.scout = { week: S.week, eye: EYES, sign: SIGNS + (S.bonus || 0), bonus: S.bonus || 0, list }; save(); return S.scout;
   }
   // 저장된 후보 목록이 잘못돼 화면을 못 그릴 때: 목록만 버리고 다시 뽑는다(선수단은 그대로)
@@ -101,7 +101,7 @@
     for (const k in c.list) c.list[k] = c.list[k].filter(q => q !== p); c.sign--; const { seen, hunch, no1, kept, hard, want, ask, place, ...q } = p; if (S.players.some(x => x.no === q.no)) { q.no = 1; while (S.players.some(x => x.no === q.no)) q.no++; }
     if (q.star) S.found = [...new Set([...(S.found || []), q.id])]; S.players.push(q); G.SKILLS.deal(S.players); S.season.sign++; save(); return q;
   }
-  // ---------- 도감 ---------- 창단 멤버 6명과 이야기 선수 27명(정해진 33명), 그리고 직접 발굴한 선수(내보내도 남는다)
+  // ---------- 도감 ---------- 창단 멤버 6명과 이야기 선수 28명(정해진 34명), 그리고 직접 발굴한 선수(내보내도 남는다)
   const first = id => G.DATA.home.players.find(p => p.id === id);
   // 창단 선수를 뽑아 시작했으면 못 만난 창단 멤버도 이야기 선수처럼 모은다
   const book = () => ({ first: S.lot ? [] : G.DATA.home.players.map(p => get(p.id) || p), stars: [...(S.lot ? G.STARS.OLD : []), ...G.STARS.ALL].map(p => ({ p: get(p.id) || p, own: (S.found || []).includes(p.id) })), more: [...S.players.filter(p => !p.star && !first(p.id)), ...(S.album || [])] });
@@ -151,8 +151,8 @@
   // 돌려주는 값은 [{ p, up: { 능력치: 오른 값 }, first: 어제 경기에 뛰었는지 }]. 오늘 이미 했으면 null
   function train(kind, info = S.last || {}) {
     if (S.trained) return null; const b = buds()[0], R = G.ENGINE.rng(S.seed + (S.week || 1) * 32452843), out = raise(G.ENGINE.rng(S.seed + (S.week || 1) * 104729), kind, info);
-    // 개화는 하루에 한 명. 집중 지도면 반드시, 다른 훈련이면 넷에 한 번. 쉬는 날에는 없다
-    if (b && kind !== 'rest' && (kind === 'gem' || R() < .25)) { const g = out.find(g => g.p === b), r = P.bloom(R, b); for (const k in r.up) g.up[k] = (g.up[k] || 0) + r.up[k]; g.bloom = r; S.season.bloom++; S.fan = Math.min(1, (S.fan || 0) + .03); }
+    // 개화는 하루에 한 명. 집중 지도면 반드시, 다른 훈련이면 열에 한 번. 쉬는 날에는 없다
+    if (b && kind !== 'rest' && (kind === 'gem' || R() < .1)) { const g = out.find(g => g.p === b), r = P.bloom(R, b); for (const k in r.up) g.up[k] = (g.up[k] || 0) + r.up[k]; g.bloom = r; S.season.bloom++; S.fan = Math.min(1, (S.fan || 0) + .03); }
     if (kind !== 'rest') for (const g of out) g.p.heat = (g.p.heat || 0) + (g.p.id === info.star ? 1.5 : g.first ? 1 : .4);
     S.trained = kind || 'none'; S.rested = kind === 'rest'; S.tired = S.rested || !kind ? 0 : (S.tired || 0) + 1; save(); return out;
   }

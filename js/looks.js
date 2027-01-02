@@ -41,7 +41,7 @@
   // 정해진 선수는 사연에 맞춘다: [눈 무늬, 머리, 점, 눈두덩, 입술, 머리 둘째 색]
   const SET = {
     s1: ['star', 'tips', '', 3, 3, '#f0b98a'], s2: ['petal', 'tips', 'freckle', 2, 2], s3: ['glow', 'frame', 'mouth', 0, 3], s4: ['ring', 'tips', 'eye', 3, 0, '#9fdcf2'], s5: ['ray', 'streak', 'tape', 2, 2, '#ffb347'], s7: ['glow', 'tips', '', 1, 1, '#ee93a6'], s9: ['star', 'frame', 'eye2', 3, 1], s11: ['ray', 'tips', 'freckle', 0, 2],
-    s12: ['ray', 'streak', '', 2, 0, '#f2c14e'], s25: ['glow', 'gloss', '', 0, 0], s26: ['petal', 'tips', '', 1, 1, '#b9a2ee'], s27: ['ray', 'gloss', '', 2, 2], s28: ['clock', 'frame', '', 1, 0], s29: ['ring', 'tips', 'mouth', 1, 0, '#7088dc'], h2: ['star', 'streak', 'tape', 0, 2], h4: ['petal', 'tips', 'freckle', 0, 3], h6: ['glow', 'gloss', 'eye', 1, 3]
+    s12: ['ray', 'streak', '', 2, 0, '#f2c14e'], s25: ['glow', 'gloss', '', 0, 0], s26: ['petal', 'tips', '', 1, 1, '#b9a2ee'], s27: ['ray', 'gloss', '', 2, 2], s28: ['clock', 'frame', '', 1, 0], s29: ['ring', 'tips', 'mouth', 1, 0, '#7088dc'], s32: ['ring', 'frame', 'freckle', 2, 0, '#f6cf8a'], h2: ['star', 'streak', 'tape', 0, 2], h4: ['petal', 'tips', 'freckle', 0, 3], h6: ['glow', 'gloss', 'eye', 1, 3]
   };
   function detail(p) {
     const tier = p.pot >= 95 ? 3 : p.pot >= 85 ? 2 : p.pot >= 75 ? 1 : 0; if (!tier || !p.look) return null;

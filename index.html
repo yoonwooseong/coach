@@ -2,11 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>오늘부터 감독</title>
-<meta name="claude:search" content="선택지로 진행하는 배구 감독 게임. 서브 구역, 토스, 공격, 블로킹을 골라 6점 한 세트를 치른다. 체육관 코트와 컷인, 슬로모션, 화면 흔들림 연출이 있는 세로 화면 스포츠 게임.">
+<title>오늘부터 배구감독</title>
+<meta name="claude:search" content="선택지로 진행하는 배구 감독 게임. 서브 구역, 토스, 공격, 블로킹을 골라 6점 한 세트(결승은 8점)를 치른다. 체육관 코트와 컷인, 슬로모션, 화면 흔들림 연출이 있는 세로 화면 스포츠 게임.">
 <meta name="description" content="원석을 찾아 프로까지. 선택으로 이기는 여자 배구 감독 게임">
 <meta property="og:type" content="website">
-<meta property="og:title" content="오늘부터 감독">
+<meta property="og:title" content="오늘부터 배구감독">
 <meta property="og:description" content="원석을 찾아 프로까지. 선택으로 이기는 여자 배구 감독 게임">
 <meta property="og:image" content="https://yoonwooseong.github.io/coach/icon/share.jpg">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -16,10 +16,10 @@
 <meta name="theme-color" content="#042a31">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="오늘부터 감독">
+<meta name="apple-mobile-web-app-title" content="오늘부터 배구감독">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="font/big.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=f3679982">
+<link rel="stylesheet" href="css/style.css?v=7d44c3cf">
 <style>
 #load{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3.4vh,30px);padding:20px max(22px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));text-align:center;overflow:hidden;color:#fff;background:linear-gradient(#0003,#0000 40%,#0005),var(--red);transition:opacity .35s}
 #load.off{opacity:0;pointer-events:none}
@@ -35,7 +35,7 @@
 @media (prefers-reduced-motion:reduce){#load *{animation:none!important}#load .by{transform:translateY(-60px)}}
 #fps{position:absolute;right:8px;bottom:8px;padding:3px 8px;border-radius:6px;background:#052f37aa;font-size:13px;font-variant-numeric:tabular-nums}
 </style>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/","@pixiv/three-vrm":"./lib/three-vrm.module.min.js","./js/body3d.js":"./js/body3d.js?v=b729b893","./js/gym3d.js":"./js/gym3d.js?v=243ffc73","./js/hair3d.js":"./js/hair3d.js?v=1ad78d6d","./js/scene3d.js":"./js/scene3d.js?v=f841e6d7"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/","@pixiv/three-vrm":"./lib/three-vrm.module.min.js","./js/body3d.js":"./js/body3d.js?v=b729b893","./js/gym3d.js":"./js/gym3d.js?v=243ffc73","./js/hair3d.js":"./js/hair3d.js?v=1ad78d6d","./js/scene3d.js":"./js/scene3d.js?v=9a22eea2"}}</script>
 </head>
 <body>
 <main id="game">
@@ -58,35 +58,35 @@
     <div id="foot"><button id="eye"></button></div>
   </section>
   <section id="cover"></section>
-  <div id="load" role="status"><h1>오늘부터 <br>감독</h1><div class="ct" aria-hidden="true"><svg class="nt" viewBox="0 0 22 100" preserveAspectRatio="none"><path d="M11 0v100" stroke="#ffd23f" stroke-width="5"/><path d="M4 4h14v44H4zM4 15h14M4 26h14M4 37h14" fill="none" stroke="#fff" stroke-width="2"/></svg><div class="bx"><div class="by"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.5" fill="#fff"/><path d="M20 20C14 12 16 5 21 1.5M20 20c10 0 15 5 17.5 11M20 20c-5 8-11 10-17 7" fill="none" stroke="#2468cf" stroke-width="7"/><path d="M20 20C14 12 16 5 21 1.5M20 20c10 0 15 5 17.5 11M20 20c-5 8-11 10-17 7" fill="none" stroke="#ffd23f" stroke-width="2.5"/><circle cx="20" cy="20" r="18.5" fill="none" stroke="#10292e" stroke-width="2.5"/></svg></div></div></div><div class="who6" aria-hidden="true"></div><div class="pg"><i></i></div><p class="now">체육관 문 여는 중</p><p class="tip"></p></div>
+  <div id="load" role="status"><h1>오늘부터 <br>배구감독</h1><div class="ct" aria-hidden="true"><svg class="nt" viewBox="0 0 22 100" preserveAspectRatio="none"><path d="M11 0v100" stroke="#ffd23f" stroke-width="5"/><path d="M4 4h14v44H4zM4 15h14M4 26h14M4 37h14" fill="none" stroke="#fff" stroke-width="2"/></svg><div class="bx"><div class="by"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.5" fill="#fff"/><path d="M20 20C14 12 16 5 21 1.5M20 20c10 0 15 5 17.5 11M20 20c-5 8-11 10-17 7" fill="none" stroke="#2468cf" stroke-width="7"/><path d="M20 20C14 12 16 5 21 1.5M20 20c10 0 15 5 17.5 11M20 20c-5 8-11 10-17 7" fill="none" stroke="#ffd23f" stroke-width="2.5"/><circle cx="20" cy="20" r="18.5" fill="none" stroke="#10292e" stroke-width="2.5"/></svg></div></div></div><div class="who6" aria-hidden="true"></div><div class="pg"><i></i></div><p class="now">체육관 문 여는 중</p><p class="tip"></p></div>
 </main>
-<script src="js/data.js?v=b44a7332"></script>
+<script src="js/data.js?v=a207c1bb"></script>
 <script src="js/club.js?v=a5da93f6"></script>
-<script src="js/engine.js?v=8bf79a2c"></script>
+<script src="js/engine.js?v=cc8e950b"></script>
 <script src="js/looks.js?v=e20737cd"></script>
-<script src="js/players.js?v=35b3504c"></script>
+<script src="js/players.js?v=b715d574"></script>
 <script src="js/talk.js?v=bfd4e8dd"></script>
-<script src="js/stars.js?v=e148f5eb"></script>
-<script src="js/skills.js?v=c51f0da1"></script>
+<script src="js/stars.js?v=1458cadb"></script>
+<script src="js/skills.js?v=c94e53b7"></script>
 <script src="js/rivals.js?v=d6d1bbd1"></script>
-<script src="js/season.js?v=d0bcaa55"></script>
+<script src="js/season.js?v=ceae8d5c"></script>
 <script src="js/tales.js?v=b19d936c"></script>
 <script src="js/paper.js?v=0f631ad6"></script>
-<script src="js/squad.js?v=51c687d9"></script>
+<script src="js/squad.js?v=ed8c9734"></script>
 <script src="js/auto.js?v=03cf29bc"></script>
 <script src="js/choice.js?v=94019624"></script>
-<script src="js/sound.js?v=66e39193"></script>
+<script src="js/sound.js?v=e71374ce"></script>
 <script type="module">
 globalThis.MODEL = 'model/player.glb?v=371daf00';
 const box = document.getElementById('load'), q = k => box.querySelector(k);
 const say = (t, k, who) => { if (who) { const i = document.createElement('i'); if (who.url) i.style.backgroundImage = `url(${who.url})`; else i.textContent = who.no; q('.who6').append(i); } q('.now').textContent = t; if (k >= 0) q('.pg i').style.transform = `translateX(${Math.round(k * 100) - 100}%)`; };
 document.getElementById('game').style.setProperty('--red', DATA.home.color);
 // 기다리는 동안 한 줄 도움말
-const TIPS = ['감독의 눈을 쓰면 상대의 속마음이 보인다.', '블로커가 한 명 이하면 강하게, 두 명이면 블록을 쳐내자.', '감독의 눈으로 찾은 A 이상은 데려올 때까지 기다려 준다.', '사흘 내리 훈련하면 지친다. 하루 쉬면 몸이 가벼워진다.', '하트로 이어진 두 선수가 함께 선발이면 둘 다 강해진다.', '이긴 다음 날에는 두 명까지 영입할 수 있다.', '고유 스킬은 한 경기에 한 번. 4점부터 쓸 수 있다.', '자주 뛴 선수는 어느 날 갑자기 꽃을 피운다.', 'S는 세터, OH는 아웃사이드, MB는 미들, OP는 아포짓, L은 리베로.', '상대마다 버릇이 있다. 경기 시작 단추 위를 보자.', '우승하면 새로운 영입 장소가 열린다.', '감독 이름을 누르면 유니폼을 바꿀 수 있다.'];
+const TIPS = ['감독의 눈을 쓰면 상대의 속마음이 보인다.', '블로커가 한 명 이하면 강하게, 두 명이면 블록을 쳐내자.', '감독의 눈으로 찾은 A 이상은 데려올 때까지 기다려 준다.', '사흘 내리 훈련하면 지친다. 하루 쉬면 몸이 가벼워진다.', '하트로 이어진 두 선수가 함께 선발이면 둘 다 강해진다.', '이긴 다음 날에는 두 명까지 영입할 수 있다.', '고유 스킬은 한 경기에 한 번. 4점부터 쓸 수 있다.', '자주 뛴 선수는 어느 날 갑자기 꽃을 피운다.', 'S는 세터, OH는 아웃사이드, MB는 미들, OP는 아포짓, L은 리베로.', '상대마다 버릇이 있다. 경기 시작 단추 위를 보자.', '우승하면 새로운 영입 장소가 열린다.', '감독 이름을 누르면 유니폼과 노래를 바꿀 수 있다.'];
 let n = Math.floor(Math.random() * TIPS.length); const tip = () => { q('.tip').textContent = TIPS[n++ % TIPS.length]; }; tip(); const turn = setInterval(tip, 4000); box.onclick = tip;
 try {
   const { boot } = await import('./js/scene3d.js'); await boot(SQUAD.team(), SQUAD.rival(), say);
-  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/ui.js?v=1dca8087'; s.onload = ok; s.onerror = no; document.body.append(s); }); box.classList.add('off'); setTimeout(() => box.remove(), 380);
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/ui.js?v=81b873c3'; s.onload = ok; s.onerror = no; document.body.append(s); }); box.classList.add('off'); setTimeout(() => box.remove(), 380);
 } catch (e) { console.error(e); box.onclick = null; say('3D를 불러오지 못했습니다.'); q('.tip').textContent = `인터넷 연결을 확인해 주세요. ${e?.message || ''}`; const b = document.createElement('button'); b.textContent = '다시 시도'; b.onclick = () => location.reload(); box.append(b); }
 clearInterval(turn);
 </script>

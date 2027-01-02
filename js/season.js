@@ -36,7 +36,7 @@
   const ending = s => s.over === 1 ? [`${league(s).name} 우승`, league(s).win] : END[s.over >= 5 ? 5 : s.over === 4 ? 3 : s.over];
   // 감독 직함: 리그를 따라 오르고, 프로 리그에서 우승하면 챔피언
   const title = (lv, champ) => `${champ ? '챔피언' : ['동네', '실업', '도전자', '프로'][lv]} 감독`;
-  // 몇 점을 먼저 내면 이기는지: 결승만 8점
-  const goal = s => s.final ? 8 : 6;
+  // 몇 점을 먼저 내면 이기는지: 짧은 경기는 6점(결승만 8점), 정식 경기는 늘 15점
+  const goal = (s, long) => long ? 15 : s.final ? 8 : 6;
   G.SEASON = { goal, title, LEAGUES, LAST, league, next, hard, fresh, foe, table, rank, play, fans, crowd, ending };
 })(globalThis);

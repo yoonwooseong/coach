@@ -14,7 +14,14 @@ const FORM = { // 우리 코트 기준 [x, 네트에서 거리]
 };
 let clock = 0, gate = 0, real = 0, waits = [], timers = [], segs = [], hits = [], holder = null, dead = null, thinking = false, rate = 1, shakeOn = true, phase = { k: 'game' }, teams;
 const dirOf = s => s ? 1 : -1; // 그 팀 코트의 z 부호
-const act = (s, pos) => actors.find(a => a.team === s && a.p.pos === pos), who = p => actors.find(a => a.p === p);
+// 정식 경기의 역할표(engine.js at): 지금 그 일을 맡은 선수. 짧은 경기는 없고, 포지션이 곧 역할이다
+let cast = null;
+const act = (s, pos) => cast ? actors.find(a => a.p === cast[s][pos]) : actors.find(a => a.team === s && a.p.pos === ({ FR: 'OP', BR: 'S' }[pos] || pos));
+const ROLE = ['S', 'OH', 'OH2', 'MB', 'OP', 'L'], roleOf = a => cast ? ROLE.find(k => cast[a.team][k] === a.p) || a.p.pos : a.p.pos;
+// 아포짓이 뒷줄이면 세터가 오른쪽 앞을 맡고 아포짓은 물러선다
+const BACK = { receive: { OP: [-4, 4.2] }, defend: { S: [-2, 1.5], OP: [-1.6, 4.2] }, approach: { OP: [-3.2, 5] } };
+const spot = (name, a) => { const k = roleOf(a); return (cast && cast[a.team].BR === cast[a.team].OP && BACK[name][k]) || FORM[name][k]; };
+const who = p => actors.find(a => a.p === p);
 const until = t => new Promise(res => { gate = Math.max(clock, t); waits.push({ t: gate, res }); });
 const wait = d => new Promise(res => timers.push({ t: real + d, res }));
 
@@ -44,7 +51,7 @@ function spread(dt) {
   const k = 1 - Math.exp(-dt * 9);
   for (const a of actors) {
     if (!a.cur?.soft) continue; let x = 0, z = 0;
-    for (const b of actors) { if (b === a || b.team !== a.team) continue; let dx = a.root.position.x - b.root.position.x, dz = a.root.position.z - b.root.position.z; const d = Math.hypot(dx, dz); if (d >= ROOM) continue; if (d < .05) { dx = a.i < b.i ? 1 : -1; dz = 0; } const w = (ROOM - d) * (b.cur?.soft ? .6 : 1.1) / (d || 1); x += dx * w; z += dz * w; }
+    for (const b of actors) { if (b === a || b.team !== a.team) continue; let dx = a.root.position.x - b.root.position.x, dz = a.root.position.z - b.root.position.z; const d = Math.hypot(dx, dz); if (d >= ROOM) continue; if (d < .05) { dx = a.i < b.i ? 1 : -1; dz = 0; } const w = (ROOM - d) * (b.cur?.soft ? .6 : 1.1) / (d < .05 ? 1 : d); x += dx * w; z += dz * w; }
     a.ox = (a.ox || 0) + x * k; a.oz = (a.oz || 0) + z * k;
   }
 }
@@ -73,7 +80,7 @@ function walk(a, x, z, t = clock, mood = 'ready') {
   } };
 }
 const stand = (a, mood, t = clock, yaw) => ({ t, soft: true, f: (now, f) => ({ x: f.x, z: f.z, yaw: lerp(near(f.yaw, base(a)), base(a) + (yaw || 0), ease(clamp((now - t) / .4))), keys: [[0, mood], [99, mood]], u: 0, calm: true }) });
-const form = (s, name, t, skip = []) => { for (const pos in FORM[name]) { const a = act(s, pos); if (!skip.includes(a)) give(a, walk(a, FORM[name][pos][0], dirOf(s) * FORM[name][pos][1], t)); } };
+const form = (s, name, t, skip = []) => { for (const pos in FORM[name]) { const a = act(s, pos); if (!skip.includes(a)) give(a, walk(a, spot(name, a)[0], dirOf(s) * spot(name, a)[1], t)); } };
 
 // 공을 T에 팔로 받는다. (x, z)는 몸 위치. hard면 몸을 던진다. miss면 못 받고 쓰러진다
 function dig(a, x, z, T, hard, push, t = clock) {
@@ -182,13 +189,15 @@ let readyFor = null;
 function ready(s, server) {
   if (readyFor === server && server) return; readyFor = server; segs = []; hits = []; dead = null; cur = {}; phase = { k: 'serve', s }; shot = '';
   for (const a of actors) {
-    a.plan = []; a.busy = 0; a.was = null; const [x, z] = FORM[a.team === s ? 'defend' : 'receive'][a.p.pos], d = dirOf(a.team), sv = a.p === server;
+    a.plan = []; a.busy = 0; a.was = null; const [x, z] = spot(a.team === s ? 'defend' : 'receive', a), d = dirOf(a.team), sv = a.p === server;
     a.cur = sv ? { f: () => ({ x: SERVE_X * -d, z: d * 10.7, yaw: base(a), keys: [[0, 'hold'], [99, 'hold']], u: 0, calm: true }) } : { f: () => ({ x, z: d * z, yaw: base(a), keys: [[0, 'ready'], [99, 'ready']], u: 0, calm: true, watch: true }) };
     a.from = { x: 0, z: 0, yaw: base(a) }; a.since = -9; a.fresh = true; a.ox = a.oz = a.h0 = 0; a.cur.soft = !sv; if (sv) holder = a; step(a);
   }
 }
+// 코트 안팎의 선수를 바꾼다. 모델은 이미 만들어 두었다
+function change(go) { for (const g of go) { const i = actors.findIndex(a => a.p === g.out), j = spare.findIndex(a => a.p === g.in), t = teams[g.side]; if (i < 0 || j < 0) continue; const a = spare[j], b = actors[i]; actors[i] = a; spare[j] = b; [a.i, b.i] = [b.i, a.i]; hide(b); a.root.visible = true; teams[g.side] = { ...t, players: t.players.map(p => p === g.out ? g.in : p), mid: g.out }; } }
 const play = {
-  async start(e) { SND.play('start'); ready(e.serve, e.next); pop(e.to > 6 ? '결승전' : '경기 시작', e.to > 6 ? `${e.to}점을 먼저 내면 우승!` : e.form > 0 ? '푹 쉬어 몸이 가볍다!' : e.form < 0 ? '다들 지쳐 보인다' : e.habit || '6점 1세트'); await until(clock + 1.2);
+  async start(e) { cast = e.at; readyFor = null; SND.play('start'); ready(e.serve, e.next); pop(e.final ? '결승전' : '경기 시작', e.final ? `${e.to}점을 먼저 내면 우승!` : e.form > 0 ? '푹 쉬어 몸이 가볍다!' : e.form < 0 ? '다들 지쳐 보인다' : e.habit || `${e.to}점 1세트`); await until(clock + 1.2);
     // 상대 에이스 소개
     const ace = actors.find(a => a.team === 1 && a.p.pos === teams[1].ace); if (ace) { SND.play('ask'); await cutin(ace, ace.p.line, `linear-gradient(100deg,${teams[1].dark},${teams[1].color})`, '상대 에이스 '); } },
   async serve(e) {
@@ -196,7 +205,7 @@ const play = {
     ready(e.side, e.who); const a = who(e.who), d = dirOf(e.side), power = e.kind === 'power', t0 = clock - (e.side ? .15 : .3), T = t0 + (power ? 2.1 : 1.55), m = give(a, serveMove(a, power, t0));
     const up = contact(a, m, t0 + TOSS, palm), sv = contact(a, m, T, spikeHand); fly(T, sv, { a: t0 + TOSS, p: up }); touch(T, sv, power ? .95 : .2, false, power ? 'power' : 'bump');
     const r = who(e.target), R0 = T + (power ? .7 : 1.35), x = r.root.position.x * .85 + rnd(.5), z = (r.root.position.z + rnd(.35)) * (e.kind === 'short' ? .68 : 1); readyFor = null;
-    give(a, walk(a, FORM.defend[a.p.pos][0], d * FORM.defend[a.p.pos][1], m.end));
+    give(a, walk(a, spot('defend', a)[0], d * spot('defend', a)[1], m.end));
     const o = { hot: power, big: power, min: power ? 2.5 : 0 };
     if (e.out) {
       if (Math.random() < .45) { const n = V(lerp(sv.x, x, .55), 1.75, d * .14); fly(T + (power ? .45 : .7), n, { ...o, free: true, arc: power ? .2 : 1.2 }); const D = segs[1].b; touch(D, n, .3, false, 'set'); drop(D + .5, V(n.x + .15, .12, d * .9), {}, .2); }
@@ -212,7 +221,7 @@ const play = {
     if (!e.sup) { const g = { A: ['완벽한 리시브', '#7dffb0'], B: ['리시브', '#fff'], C: ['흔들렸다!', '#ffb03f'] }[e.grade]; pop(g[0], '', g[1], true); }
     const x = d * .45 + off * .4 * (a.root.position.x < 0 ? -1 : 1), z = d * (1.1 + off + (e.who.pos === 'S' ? 1.6 : 0)), T = clock + (e.grade === 'C' ? 1.75 : 1.55) + (e.who.pos === 'S' ? .2 : 0);
     const m = give(set, toss(set, x, z, T)), p = contact(set, m, T, fingers); fly(T, p); touch(T, p, .15, false, 'set'); cur = { s, T0: T, set, setM: m, grade: e.grade };
-    form(s, 'approach', clock, [set, a]); give(a, walk(a, FORM.approach[a.p.pos][0], d * FORM.approach[a.p.pos][1], a.busy));
+    form(s, 'approach', clock, [set, a]); give(a, walk(a, spot('approach', a)[0], d * spot('approach', a)[1], a.busy));
     form(1 - s, 'defend', clock);
     // 가운데 공격수는 토스 전에 먼저 뛰어든다. 안 올려 주면 그대로 미끼가 된다
     if (e.grade !== 'C') { const mb = act(s, 'MB'), o = T + .62 - HIT; cur.quick = give(mb, attack(mb, x - d * 1.05, 1.55, o)); cur.quickOff = o; }
@@ -220,18 +229,18 @@ const play = {
   },
   async set(e) {
     const s = e.side, d = dirOf(s), h = who(e.hitter), quick = e.lane === 'mid'; let off, m;
-    if (quick && cur.quick) { m = cur.quick; off = cur.quickOff; } else { off = cur.T0 - (e.zero ? .82 : .4); m = give(h, attack(h, LANE[e.lane], e.lane === 'back' ? 3.95 : e.zero ? 3.7 : 1.75, off, e.zero ? .8 : .6)); } // 제로: 이미 달리던 중이라 토스하자마자 뜬다
+    if (quick && cur.quick) { m = cur.quick; off = cur.quickOff; } else { off = cur.T0 - (e.zero ? .82 : .4); m = give(h, attack(h, LANE[e.lane], e.lane === 'back' || e.far ? 3.95 : e.zero ? 3.7 : 1.75, off, e.zero ? .8 : .6)); } // 제로: 이미 달리던 중이라 토스하자마자 뜬다
     const T = off + HIT, q = contact(h, m, T, spikeHand); cur = { ...cur, e, hit: h, m, off, T, lane: e.lane, p: q, seg: fly(T, q) };
     // 후위 공격이면 세터는 올린 뒤 달려올 길에서 비킨다
     { const u = cur.set, ux = u.root.position.x; if (e.lane === 'back' && u !== h) give(u, walk(u, clamp(q.x + (ux > q.x ? 1.7 : -1.7), -3.6, 3.6), d * 1.9)); }
     // 블로커: 따라붙은 사람은 때리는 곳으로, 속은 사람은 처음 노린 곳으로 뛴다
-    const o = 1 - s, mb = act(o, 'MB'), wing = act(o, e.lane === 'left' ? 'OH' : 'OP'), cx = q.x - Math.sign(q.x) * .3, out = Math.sign(cx) || 1, list = e.n === 2 ? [[mb, cx - out * .34], [wing, cx + out * .34]] : e.n === 1 ? [[e.zero ? wing : mb, cx]] : [];
+    const o = 1 - s, mb = act(o, 'MB'), wing = act(o, e.lane === 'left' ? 'OH' : 'FR'), cx = q.x - Math.sign(q.x) * .3, out = Math.sign(cx) || 1, list = e.n === 2 ? [[mb, cx - out * .34], [wing, cx + out * .34]] : e.n === 1 ? [[e.zero ? wing : mb, cx]] : [];
     if (quick && e.n === 2) list[1][1] = Math.min(cx - .4, wing.root.position.x + 1.3), list[0][1] = cx + .2; // 속공은 빨라서 날개 블로커가 다 못 따라온다
     cur.blockers = list.map(([b, x]) => { const k = give(b, block(b, x, off, e.pull)); return { b, k, x }; });
     if ((!e.n || e.zero) && e.blk !== 'dig') give(mb, block(mb, quick || e.zero ? LANE[e.blk] * .4 : LANE[e.blk] * .9, off));
     // 막으러 가지 않는 날개 선수는 네트에서 물러나 수비한다
-    for (const [n, x, z] of [['OH', 3, 4.9], ['OP', -3.1, 3.9]]) { const b = act(o, n); if (!list.some(l => l[0] === b)) give(b, walk(b, x, dirOf(o) * z)); }
-    const cover = act(s, 'L'); if (cover !== cur.set) give(cover, walk(cover, q.x * .55, d * (e.lane === 'back' || e.zero ? 6 : 3.9), clock + .2)); // 리베로는 블로킹에 걸린 공에 대비한다
+    for (const [n, x, z] of [['OH', 3, 4.9], ['FR', -3.1, 3.9]]) { const b = act(o, n); if (!list.some(l => l[0] === b)) give(b, walk(b, x, dirOf(o) * z)); }
+    const cover = act(s, 'L'); if (cover !== cur.set) give(cover, walk(cover, q.x * .55, d * (e.lane === 'back' || e.zero || e.far ? 6 : 3.9), clock + .2)); // 리베로는 블로킹에 걸린 공에 대비한다
     phase = { k: s ? 'guard' : 'spike', x: q.x, z: q.z, from: T - (quick || e.zero ? .3 : .6) };
     await until(T - .2);
   },
@@ -244,12 +253,12 @@ const play = {
     const g = give(D, dig(D, lerp(to.x, dp.x, .35), lerp(to.z, dp.z, .35), C, true)), c = contact(D, g, C, armsOf); fly(C, c, { arc: .9 }); touch(C, c, .3); await until(C);
   },
   async attack(e) {
-    const { hit, m, T, seg, p } = cur, deep = e.lane === 'back' || e.zero, s = e.side, d = dirOf(s), o = -d, D = who(e.digger), tip = e.shot === 'tip', side = Math.sign(p.x) || 1;
+    const { hit, m, T, seg, p } = cur, deep = e.lane === 'back' || e.zero || e.far, s = e.side, d = dirOf(s), o = -d, D = who(e.digger), tip = e.shot === 'tip', side = Math.sign(p.x) || 1;
     // 떨어지는 곳. 대각선은 반대편, 직선은 그대로, 페인트는 네트 바로 뒤, 쳐내기는 옆줄 밖
     const to = { cross: V({ left: -3, mid: 3, right: 3, back: 3 }[e.lane], .12, o * 6.2), line: V({ left: 3.3, mid: .2, right: -3.3, back: -1 }[e.lane], .12, o * 7.5), tip: V(p.x * .75, .12, o * 2.5), tool: V(side * 3.6, .12, o * 6), recycle: V(p.x, .12, o * 3) }[e.shot], soft = tip || e.shot === 'recycle';
     m.tip = soft; m.turn = clamp(Math.atan2(to.x - p.x, Math.abs(to.z - p.z)) * o, -.5, .5) * (tip ? .3 : 1); const q = contact(hit, m, T, spikeHand); bend(seg, q);
     const big = e.focus || e.res === 'kill', hot = { hot: !soft, flat: !tip }; touch(T, q, soft ? .2 : big ? 1 : .8, false, soft ? 'set' : big ? 'power' : 'spike'); if (e.focus) await cutin(hit, e.who.line); pop(e.shotName, '', s ? '#9cc8ff' : '#ffd23f', true);
-    const free = t => { give(hit, walk(hit, FORM.defend[hit.p.pos][0], d * FORM.defend[hit.p.pos][1], t)); };
+    const free = t => { give(hit, walk(hit, spot('defend', hit)[0], d * spot('defend', hit)[1], t)); };
     const BT = deep ? .13 : .09; // 블로커 손까지 걸리는 시간
     const hands = () => { const t = T + BT, near = cur.blockers.filter(q => Math.abs(q.x - p.x) < .9), l = near.length ? near : cur.blockers, v = V(0, 0, 0); for (const { b, k } of l) v.add(contact(b, k, t, fingers)); return v.divideScalar(l.length).add(V(0, -.02, d * .12)); };
     if (e.res === 'block' || e.res === 'cover') {
@@ -281,11 +290,13 @@ const play = {
   },
   // 미들 교대: 쉬던 미들과 자리를 바꾼다. 모델이 이미 있어 기다리지 않는다
   async mid(e) {
-    for (const g of e.go) { const i = actors.findIndex(a => a.p === g.out), j = spare.findIndex(a => a.p === g.in), t = teams[g.side]; if (i < 0 || j < 0) continue; const a = spare[j], b = actors[i]; actors[i] = a; spare[j] = b; [a.i, b.i] = [b.i, a.i]; hide(b); a.root.visible = true; teams[g.side] = { ...t, players: t.players.map(p => p === g.out ? g.in : p), mid: g.out }; }
+    change(e.go);
     readyFor = null; ready(e.serve, e.next); const us = e.go.find(g => !g.side); if (us) pop('미들 교대', `${us.out.name} → ${us.in.name}`, '#bfe9ff');
   },
+  // 로테이션: 역할표를 바꾸고, 리베로와 미들이 드나든다
+  async rot(e) { change(e.go); cast = e.at; readyFor = null; ready(e.serve, e.next); },
   // 선수 교체: 새 선수를 세우고 얼굴을 보여 준다
-  async sub(e) { phase = { k: 'game' }; pop('선수 교체!', `${e.out.name} → ${e.in.name}`, '#ffd23f'); await dress({ ...teams[0], players: e.players, mid: e.mid }, teams[1]); ready(e.serve, e.next); await cutin(who(e.in), e.in.line); },
+  async sub(e) { if (cast) cast = cast.map((c, s) => s ? c : Object.fromEntries(Object.entries(c).map(([k, p]) => [k, p === e.out ? e.in : p]))); const keep = cast; phase = { k: 'game' }; pop('선수 교체!', `${e.out.name} → ${e.in.name}`, '#ffd23f'); await dress({ ...teams[0], players: e.players, mid: e.mid }, teams[1]); cast = keep; ready(e.serve, e.next); await cutin(who(e.in), e.in.line); },
   // 고유 스킬: 시간이 멈춘 채 이름과 얼굴이 금색 띠로 지나간다
   // 종류마다 띠와 공 꼬리 색이 다르다. 공 꼬리는 그 랠리가 끝날 때까지 이어진다
   async skill(e) { const [c1, c2, c3] = GLOW[e.type]; tint(c3); SND.play('skill'); pop(e.name, `${e.who.name} · ${SKILLS.TYPE[e.type].kind} 스킬`, c3); $('pop').classList.add('sup', 'skl2'); replay($('lines'), 'on'); await wait(.35); await cutin(who(e.who), e.who.line, `linear-gradient(100deg,${c1},${c2} 55%,${c3})`); },
@@ -425,7 +436,7 @@ const dress = (home, away, tell = () => {}) => queue(async () => {
     const k = pool.findIndex(a => a.team === s && a.p.id === p.id && a.wear === wearOf(p, s)); let a = k >= 0 ? pool.splice(k, 1)[0] : null;
     if (!a) { a = await makeActor(data, n, s, p); await new Promise(r => setTimeout(r)); } a.next = p; (p === t.mid ? off : next).push(a); tell(`${p.name} 입장`, .4 + ++n / all * .6, s ? null : { no: p.no, url: photos[photoKey(p)] });
   }
-  actors.splice(0, actors.length, ...next); spare.splice(0, spare.length, ...off); [...actors, ...spare].forEach((a, i) => { a.i = i; a.p = a.next; }); spare.forEach(hide); pool.forEach(dropActor); teams = [home, away]; home1();
+  actors.splice(0, actors.length, ...next); spare.splice(0, spare.length, ...off); [...actors, ...spare].forEach((a, i) => { a.i = i; a.p = a.next; }); spare.forEach(hide); cast = null; pool.forEach(dropActor); teams = [home, away]; home1();
 });
 export async function boot(home, away, tell) {
   const res = await fetch(globalThis.MODEL); if (!res.ok) throw new Error('모델 ' + res.status);

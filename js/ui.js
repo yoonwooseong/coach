@@ -1,9 +1,10 @@
 {
   const $ = id => document.getElementById(id), D = DATA, Q = new URLSearchParams(location.search), auto = Q.has('auto');
-  const opt = { shake: !matchMedia('(prefers-reduced-motion:reduce)').matches, tense: false, sfx: true, bgm: true, auto: false };
+  const opt = { shake: !matchMedia('(prefers-reduced-motion:reduce)').matches, tense: false, sfx: true, bgm: true, auto: false, long: false };
   try { Object.assign(opt, JSON.parse(localStorage.getItem('wonseok.opt') || '{}')); } catch {}
   const save = () => { try { localStorage.setItem('wonseok.opt', JSON.stringify(opt)); } catch {} };
-  const SWITCH = ['shake', 'tense', 'sfx', 'bgm'], apply = () => { SOUND.set({ sfx: opt.sfx, bgm: opt.bgm }); document.querySelectorAll('.mute').forEach(b => { b.classList.toggle('off', !opt.sfx && !opt.bgm); b.setAttribute('aria-pressed', !opt.sfx && !opt.bgm); }); };
+  if (Q.has('seed')) opt.long = Q.has('long'); // 시험용 &long=1
+  const SWITCH = ['shake', 'tense', 'sfx', 'bgm', 'long'], apply = () => { SOUND.set({ sfx: opt.sfx, bgm: opt.bgm }); document.querySelectorAll('.mute').forEach(b => { b.classList.toggle('off', !opt.sfx && !opt.bgm); b.setAttribute('aria-pressed', !opt.sfx && !opt.bgm); }); };
   const MUTE = '<button class="mute" aria-label="소리 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9q2 3 0 6M18.5 6.5q4 5.5 0 11"/><path class="x" d="m16 9 5 6m0-6-5 6"/></svg></button>';
   // 테스트용: ?auto 자동 진행, ?until=shot&nth=2 는 그 선택지에서 멈춤
   let stats, played, seen = 0; const roll = Q.has('seed') ? ENGINE.rng(+Q.get('seed') + 77) : Math.random; // 시드가 있으면 자동 선택도 늘 같다
@@ -39,20 +40,22 @@
   const TR = { attack: '공격 훈련', defense: '수비 훈련', gem: '집중 지도', rest: '휴식' };
   // 경기 도중 오류가 나도 갇히지 않게 감독실로 돌려보낸다(그 경기는 없던 일이 된다)
   async function run() { try { await match(); } catch (e) { now = null; SCENE.pause(false); SCENE.init(); pace(); safeHome(); oops(e); } }
-  let goal = 6; // 이번 경기에서 이기는 점수(결승은 8점)
+  // 정식 경기에서 우리 로테이션: 윗줄이 앞줄. 서브할 차례인 1번 자리에는 공을 그린다
+  function rota(g, sv) { let e = $('rota'); if (!g) { e?.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'rota'; $('stage').append(e); } e.setAttribute('aria-label', `앞줄 ${g.slice(0, 3).map(p => p.name).join(', ')}`); e.innerHTML = '<small>노란색이 앞줄</small>' + g.map((p, i) => `<i class="${i < 3 ? 'fr' : ''}${i === 5 && sv ? ' sv' : ''}">${p.name.slice(-2)}</i>`).join(''); }
+  let goal = 6; // 이번 경기에서 이기는 점수(짧은 경기 6점, 결승 8점, 정식 경기 15점)
   // 지난 경기의 마지막 선택지가 다음 경기 시작에 남지 않게 선택 칸을 비운다
-  function blank(them) { $('panel').className = 'idle'; $('tagk').textContent = '준비'; $('q').textContent = '곧 시작합니다'; $('hint').className = ''; $('hint').textContent = `${them.name}: ${them.habit}`; $('opts').className = ''; $('opts').innerHTML = ''; $('foot').querySelector('.sm')?.remove(); $('eye').disabled = true; $('eye').textContent = '감독의 눈 (3번)'; }
+  function blank(them) { $('panel').className = 'idle'; $('tagk').textContent = '준비'; $('q').textContent = '곧 시작합니다'; $('hint').className = ''; $('hint').textContent = `${them.name}: ${them.habit}`; $('opts').className = ''; $('opts').innerHTML = ''; $('foot').querySelector('.sm')?.remove(); $('eye').disabled = true; $('eye').textContent = `감독의 눈 (${opt.long ? 6 : 3}번)`; }
   async function match() {
     if (SQUAD.season().over) return ending();
     if (!auto && !SQUAD.trained()) { const b = SQUAD.train(SQUAD.advise()).find(g => g.bloom); if (b) return bloomed(b, '경기 시작', run); } // 훈련을 고르지 않고 시작하면 추천대로 한다
-    hands(); const us = SQUAD.team(), them = foe(); goal = SEASON.goal(SQUAD.season()); blank(them); stats = {}; played = []; const go = $('cover').querySelector('.go'); if (go) { go.disabled = true; go.textContent = '입장 중'; } await SCENE.dress(us, them); if (!Q.has('manual')) await Promise.all([...us.players, us.mid].map(p => SCENE.photo(p))).catch(console.error); /* 토스 카드에 쓸 얼굴 */ const cr = SQUAD.crowd(); SOUND.scene('match', cr.loud); SCENE.hall(SQUAD.season().lv); SCENE.crowd(cr.fill, cr.fan, them.color, cheers([...us.players, us.mid]), them.name + ' 필승'); SCENE.rest(false); if (!Q.has('manual') && !$('cover').hidden) await $('cover').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 }).finished; $('cover').hidden = true; view = ''; SCENE.setShake(opt.shake); $('mom').firstElementChild.style.width = '50%'; brink = $('board').dataset.brink = ''; const me = now = { score: [0, 0] }; hands();
-    const it = ENGINE.match(us, them, { seed: Q.has('seed') ? +Q.get('seed') : Date.now(), to: goal }); let r = it.next();
+    hands(); const us = SQUAD.team(), them = foe(); goal = SEASON.goal(SQUAD.season(), opt.long); blank(them); stats = {}; played = []; const go = $('cover').querySelector('.go'); if (go) { go.disabled = true; go.textContent = '입장 중'; } await SCENE.dress(us, them); if (!Q.has('manual')) await Promise.all([...us.players, us.mid].map(p => SCENE.photo(p))).catch(console.error); /* 토스 카드에 쓸 얼굴 */ const cr = SQUAD.crowd(); SOUND.scene('match', cr.loud); SCENE.hall(SQUAD.season().lv); SCENE.crowd(cr.fill, cr.fan, them.color, cheers([...us.players, us.mid]), them.name + ' 필승'); SCENE.rest(false); if (!Q.has('manual') && !$('cover').hidden) await $('cover').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 }).finished; $('cover').hidden = true; view = ''; SCENE.setShake(opt.shake); $('mom').firstElementChild.style.width = '50%'; brink = $('board').dataset.brink = ''; const me = now = { score: [0, 0] }; hands();
+    const it = ENGINE.match(us, them, { seed: Q.has('seed') ? +Q.get('seed') : Date.now(), to: goal, rot: opt.long, final: !!SQUAD.season().final }); let r = it.next();
     while (!r.done) {
       const v = r.value;
       if (v.t === 'choice') { const a = await ask(v); if (now !== me) return; r = it.next(a); continue; }
       if (v.t === 'start' || v.t === 'point') { score(v); me.score = v.score; }
       if (v.t === 'point' && v.side === 0 && SQUAD.get(v.who.id)) stats[v.who.name] = (stats[v.who.name] || 0) + 1;
-      if (v.t === 'sub') played.push(v.in.id);
+      if (v.t === 'sub') played.push(v.in.id); if (v.grid !== undefined) rota(v.grid, v.serve === 0);
       await SCENE.play(v); if (now !== me) return; if (v.t === 'point' && await edge(v.score, cr.loud) && now !== me) return; if (v.t === 'end') { now = null; if (v.side === 0 && SQUAD.season().final) { $('panel').className = 'idle'; await SCENE.podium(`${SEASON.league(SQUAD.season()).name} 우승!`, SQUAD.season().lv, Object.entries(stats).sort((a, b) => b[1] - a[1])[0]?.[0]); } pace(); finish(v); if (auto) { console.log('END ' + v.score); return; } } r = it.next();
     }
   }
@@ -87,7 +90,7 @@
   const nth = n => (['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][n - 1] || n) + ' 번째';
   const P = PLAYERS, gcls = p => { const g = P.grade(p.pot), n = P.GRADE.indexOf(g); return `g-${g[0]}${n > 9 ? ' gold' : ''}${n > 10 ? ' shine' : ''}${n > 11 ? ' ss' : ''}`; }, badge = p => { const g = P.grade(p.pot); return `<em class="g ${gcls(p)}" aria-label="잠재력 ${g}">${g}</em>`; }, img = p => `<img alt="" data-p="${p.id}">`;
   const code = k => `<abbr class="ps">${D.posCode[k]}</abbr>`, pos = k => `${code(k)} ${D.posName[k]}`; // 포지션은 영어 약어와 우리말을 함께 보여 준다
-  const sets = `<div class="set"><label><input type="checkbox" id="sfx">효과음</label><label><input type="checkbox" id="bgm">배경음</label><label><input type="checkbox" id="shake">화면 흔들림</label><label><input type="checkbox" id="tense">긴장 모드 (6초 안에 선택)</label></div>`;
+  const sets = `<div class="set"><label><input type="checkbox" id="sfx">효과음</label><label><input type="checkbox" id="bgm">배경음</label><label><input type="checkbox" id="shake">화면 흔들림</label><label><input type="checkbox" id="tense">긴장 모드 (6초 안에 선택)</label><label class="lng"><input type="checkbox" id="long"><span>정식 경기<small>15점. 앞줄과 뒷줄이 돈다. 한 경기가 두 배 넘게 길다</small></span></label></div>`;
   // 노래 고르기: 누른 곡부터 나오고, 끝나면 다음 곡으로 이어진다
   const songs = `<div class="sgs"><h3>노래</h3><p class="tip2">누른 노래부터 차례로 나옵니다.</p>${[0, 3, 1, 4, 2, 5, 6].map(i => `<button data-song="${i}"><i aria-hidden="true"></i>${SOUND.TITLES[i]}</button>`).join('')}</div>`;
   function playlist() {
@@ -175,7 +178,7 @@
         <small class="pot6">동그라미는 잠재력 등급 (앞으로 클 수 있는 크기)</small><span class="six">${COURT.map(at).map((p, i) => `<span class="mg6">${disc(p)}<u>${p.no}</u><small>${code(COURT[i])}${p.name}</small></span>`).join('')}</span>
         <span class="sub6"><small>후보</small>${SQUAD.bench().sort(by).map(disc).join('')}<small class="body">몸 상태 <b class="b${SQUAD.form()}">${SQUAD.body()}</b></small></span></button>
       <div class="low${news1 ? ' has' : ''}">${news1 ? `<button class="clip ${news1.win ? 'np' : 'memo'}" aria-label="${news1.win ? '어제 신문' : '선수가 남긴 쪽지'} 보기">${news1.win ? `<b>${news1.title}</b><i></i><i></i><i></i>` : `<b>감독님께</b><i></i><i></i>`}</button>` : ''}<button class="note" data-go="scout"><span>${Object.values(c.list).flat().some(SQUAD.gem) ? '★ 기다리는 원석 ' + Object.values(c.list).flat().filter(SQUAD.gem).length + '명' : '오늘 볼 선수'}</span><span>· 후보 ${Object.values(c.list).flat().length}명</span>${Object.values(c.list).flat().some(p => p.star) ? '<span>· 이야기 선수!</span>' : ''}<span>· 영입 ${c.sign}번</span><em aria-hidden="true">?</em><b class="tag">스카우트</b></button>
-        <div class="cal"><button class="rk" data-go="ranks">${((s, l) => s.final ? `${l.short} 결승! ${SEASON.goal(s)}점` : s.g ? `${l.short} ${s.g + 1}/${l.games} · ${SEASON.rank(s)}위` : `${l.name} ${s.g + 1}/${l.games}`)(SQUAD.season(), SEASON.league(SQUAD.season()))}</button><button class="trn" data-go="training" ${done ? 'disabled' : ''}>${done ? (TR[done] || '훈련') + ' 완료' : '오늘의 훈련' + (SQUAD.buds().length ? '<em>개화 직전!</em>' : '')}</button><b>${them.name}</b><span>${them.habit}</span><button class="go">경기 시작</button></div></div>`, run);
+        <div class="cal"><button class="rk" data-go="ranks">${((s, l) => s.final ? `${l.short} 결승! ${SEASON.goal(s, opt.long)}점` : s.g ? `${l.short} ${s.g + 1}/${l.games} · ${SEASON.rank(s)}위` : `${l.name} ${s.g + 1}/${l.games}`)(SQUAD.season(), SEASON.league(SQUAD.season()))}</button><button class="trn" data-go="training" ${done ? 'disabled' : ''}>${done ? (TR[done] || '훈련') + ' 완료' : '오늘의 훈련' + (SQUAD.buds().length ? '<em>개화 직전!</em>' : '')}</button><b>${them.name}</b><span>${them.habit}</span><button class="go">경기 시작${opt.long ? '<small>정식 15점</small>' : ''}</button></div></div>`, run);
     if (v && knocked !== SQUAD.day()) { knocked = SQUAD.day(); SOUND.play('knock'); }
     if (news1) e.querySelector('.clip').onclick = () => pop(news1.win ? `<div class="npr"><small>동네 체육 신문<span>${news1.day}일차 소식</span></small><h3>${news1.title}</h3><div><span class="f">${img(news1.p)}</span><p>${news1.text}</p></div></div>` : `<div class="mmo"><p>${news1.text}</p><span>${img(news1.p)} ${news1.from}</span></div>`);
     e.classList.add('desk'); if (!v) e.querySelector('.plate').onclick = hello; if (!Q.has('manual')) for (const p of SQUAD.all()) SCENE.photo(p).catch(console.error); // 경기 중에는 얼굴을 찍을 수 없어 여기서 미리 찍어 둔다
@@ -186,8 +189,8 @@
   const main = p => p.main || p.pos, off = (p, k) => !P.same(main(p), k);
   // 인연 한 줄. 아직 만나지 못한 짝은 별명만 보여 준다
   const bond = (p, brief) => { const b = STARS.bond(p.id); if (!b) return ''; const m = SQUAD.get(b.mate), on = SQUAD.linked().includes(p.id); return `<div class="bnd${on ? ' on' : ''}"><b>♥ ${b.name}</b> 짝: ${SQUAD.found().includes(b.mate) || m ? SQUAD.known(b.mate).name : `아직 못 만난 “${STARS.get(b.mate).star}”`}${brief ? '' : ' · ' + (on ? `둘 다 능력치 +${STARS.PLUS}` : `둘 다 선발이면 +${STARS.PLUS}`)}</div>`; };
-  const skill = p => { const k = SKILLS.of(p); return `<div class="skl${k.open ? '' : ' no'}"><b>${k.open ? k.name : '고유 스킬 잠김'}</b> ${k.open ? `<em>${k.kind}</em> ${k.text}` + ' · 경기에 한 번' : '개화하면 열린다'}</div>${zero(p)}`; };
-  const zero = p => { const z = SKILLS.zero(p); return z.talent ? `<div class="skl${z.open ? '' : ' no'}"><b>제로 라이트 백어택${z.open ? '' : ' 잠김'}</b> ${z.open ? '완벽하게 받았을 때, 오른쪽 뒤에서 블록보다 먼저 때린다 · 경기에 두 번' : `공격 ${z.need}이 되면 열린다 (지금 ${p.sp})`}</div>` : ''; };
+  const skill = p => { const k = SKILLS.of(p); return `<div class="skl${k.open ? '' : ' no'}"><b>${k.open ? k.name : '고유 스킬 잠김'}</b> ${k.open ? `<em>${k.kind}</em> ${k.text}` + ` · 경기에 ${opt.long ? '두' : '한'} 번` : '개화하면 열린다'}</div>${zero(p)}`; };
+  const zero = p => { const z = SKILLS.zero(p); return z.talent ? `<div class="skl${z.open ? '' : ' no'}"><b>제로 라이트 백어택${z.open ? '' : ' 잠김'}</b> ${z.open ? '완벽하게 받았을 때, 오른쪽 뒤에서 블록보다 먼저 때린다 · ' + (opt.long ? '뒷줄일 때만, 경기에 네 번' : '경기에 두 번') : `공격 ${z.need}이 되면 열린다 (지금 ${p.sp})`}</div>` : ''; };
   function manage() { pick = null; note = ''; draw(); }
   function draw() {
     const e = $('cover'), top = e.scrollTop, sel = pick && SQUAD.get(pick), slot = sel && SQUAD.slotOf(pick), at = k => SQUAD.starters().find(s => s[0] === k)[1];
@@ -275,7 +278,7 @@
     const best = (SOUND.scene(), Object.entries(stats).sort((a, b) => b[1] - a[1])[0]), win = e.side === 0, lost = SQUAD.rival().dark;
     SOUND.play(win ? 'win' : 'lose'); if (win) SOUND.cheer();
     const points = {}, was = SQUAD.season().final; for (const p of SQUAD.all()) if (stats[p.name]) points[p.id] = stats[p.name];
-    SQUAD.finish({ win, star: best && SQUAD.all().find(p => p.name === best[0])?.id, played, diff: Math.max(2, Math.abs(e.score[0] - e.score[1])), points });
+    SQUAD.finish({ win, star: best && SQUAD.all().find(p => p.name === best[0])?.id, played, diff: Math.max(2, Math.round(Math.abs(e.score[0] - e.score[1]) * (opt.long ? .5 : 1))), points });
     const t = SQUAD.season(), [a, b] = SQUAD.seen(), mvp = best && SQUAD.all().find(p => p.name === best[0]), rest = Object.entries(stats).filter(x => x[0] !== best?.[0]).sort((a, b) => b[1] - a[1]);
     cover(`<h1>${win ? was ? '우승!' : '이겼다!' : e.quit ? '기권' : was ? '준우승' : '아직 <br>끝이 아니다'}</h1><p class="big">${e.score[0]} : ${e.score[1]}</p>${mvp ? `<div class="mvp"><span class="f">${img(mvp)}</span><div><em class="tt">오늘의 원석</em><b>${mvp.name}</b><i>${best[1]}점</i><q>${win ? mvp.line : e.quit ? '다음엔 끝까지 뛰고 싶어요.' : '다음엔 꼭 이길게요.'}</q></div></div>` : ''}<p>${best ? rest.length ? '함께 낸 점수 ' + rest.map(([n, c]) => `${n} <b class="num">${c}</b>`).join(' · ') : '혼자서 우리 점수를 이끌었다.' : '오늘은 아무도 빛나지 못했다. 다음이 있다.'}<br>관중 <b class="num">${b}</b>명${a && b !== a ? ` (${b > a ? '▲' : '▼'} ${Math.abs(b - a)})` : ''}</p>${win && !t.over ? '<p><b class="bonus">승리 보너스! 내일은 영입 기회가 2번</b></p>' : ''}${was ? '' : ranking()}${t.over ? '<button class="go2" data-go="ending">시즌 결과 보기</button>' : `<button class="go2" data-go="home">${t.final && !was ? '결승 진출! 감독실로' : '감독실로'}</button>`}`, run);
     if (mvp) feel(mvp, 0, win ? 'joy' : 'sad', '.mvp img'); if (!was) $('cover').classList.add('fin');

@@ -314,3 +314,7 @@ button{transition:scale .09s ease-out,filter .09s}button.dn{scale:.94;filter:bri
 /* 선발 일곱 명: 앞줄 네 명(미들 둘), 뒷줄 세 명 */
 .six>*,.court>*{grid-column:span 3;min-width:0}.six>:nth-child(n+5),.court>:nth-child(n+5){grid-column:span 4}
 #cover.mg>.court{align-self:start;align-content:start}
+/* 정식 경기: 로테이션 표시와 설정 */
+#rota{position:absolute;left:8px;bottom:8px;z-index:3;display:grid;grid-template-columns:repeat(3,auto);gap:3px;padding:5px;border-radius:9px;background:#06282ecc;pointer-events:none}#rota small{grid-column:1/-1;color:#d5e6e8;font-size:11px;line-height:1.1;text-align:center}#rota i{padding:3px 5px;border-radius:5px;background:#ffffff1f;color:#d5e6e8;font-size:13px;line-height:1.2;font-style:normal;text-align:center}#rota .fr{background:#ffd23f;color:#10292e;font-weight:700}#rota .sv{box-shadow:inset 0 0 0 2px #fff}
+.set .lng{width:100%}.lng span{font-weight:700}.lng small{display:block;font-weight:400;font-size:13px;opacity:.85;word-break:keep-all}.cal .go small{display:block;font-size:14px;line-height:1.1;margin-top:2px}
+@media (orientation:landscape) and (max-height:560px){#rota{left:6px;bottom:6px;padding:4px}#rota i{padding:2px 4px;font-size:12px}#rota small{display:none}}
